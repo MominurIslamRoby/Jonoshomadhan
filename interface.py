@@ -9,12 +9,31 @@ from report_manager import ReportManager
 from officer_manager import OfficerManager
 from work_order_manager import WorkOrderManager
 
+# Optional ML integration. The application remains usable if the ML module
+# or its trained model is unavailable.
+try:
+    from ml_module.prediction_service import PredictionService
+except ImportError:
+    PredictionService = None
+
+# Optional persistent history for AI-assisted category decisions.
+try:
+    from ml_module.prediction_history import PredictionHistory
+except ImportError:
+    PredictionHistory = None
+
 
 class JonoshomadhanApp:
 
     def __init__(self, root, issue_manager):
         self.root = root
         self.issue_manager = issue_manager
+        self.prediction_service = (
+            PredictionService() if PredictionService is not None else None
+        )
+        self.prediction_history = (
+            PredictionHistory() if PredictionHistory is not None else None
+        )
         self.report_manager = ReportManager(issue_manager)
         self.officer_manager = OfficerManager()
         self.work_order_manager = WorkOrderManager()
@@ -41,6 +60,7 @@ class JonoshomadhanApp:
         self.search_var = tk.StringVar()
         self.status_filter_var = tk.StringVar(value="All Statuses")
         self.stat_labels = {}
+        self.ai_stat_labels = {}
 
         self.create_header()
         self.create_dashboard()
@@ -170,16 +190,15 @@ class JonoshomadhanApp:
                 "Not Submitted"
             )
 
-            if verification == "Verified":
-                target_status = "Resolved"
+            # Final verification decisions must not be
+            # automatically reapplied during synchronization.
+            # They are handled explicitly when verification is saved.
+            if verification in ("Verified", "Rejected"):
+                continue
 
-            elif verification == "Rejected":
-                target_status = "In Progress"
-
-            else:
-                target_status = status_map.get(
-                    order.get("status")
-                )
+            target_status = status_map.get(
+                order.get("status")
+            )
 
             if not target_status:
                 continue
@@ -199,6 +218,7 @@ class JonoshomadhanApp:
                         "Please check data/issues.json file permissions.",
                         parent=self.root
                     )
+
 
     # ---------------------------------------------------------
     # HEADER
@@ -603,18 +623,91 @@ class JonoshomadhanApp:
 
             self.stat_labels[key] = value_label
 
+        # AI prediction history summary cards use a separate JSON file.
+        ai_section = tk.Frame(self.dashboard, bg="#F3F6FA")
+        ai_section.pack(fill="x", pady=(10, 0))
+        ai_heading = tk.Frame(ai_section, bg="#F3F6FA")
+        ai_heading.pack(fill="x", pady=(0, 6))
+        tk.Label(
+            ai_heading, text="AI Prediction Insights",
+            font=("Segoe UI", 11, "bold"), fg="#183B56", bg="#F3F6FA"
+        ).pack(side="left")
+        tk.Button(
+            ai_heading,
+            text="Decision Analytics",
+            command=self.view_ai_prediction_analytics,
+            bg="#15966D",
+            fg="white",
+            activebackground="#117A59",
+            activeforeground="white",
+            font=("Segoe UI", 8, "bold"),
+            padx=10,
+            pady=4,
+            relief="flat",
+            cursor="hand2"
+        ).pack(side="right", padx=(0, 8))
+        tk.Button(
+            ai_heading,
+            text="View Prediction History",
+            command=self.view_ai_prediction_history,
+            bg="#173B57",
+            fg="white",
+            activebackground="#245777",
+            activeforeground="white",
+            font=("Segoe UI", 8, "bold"),
+            padx=10,
+            pady=4,
+            relief="flat",
+            cursor="hand2"
+        ).pack(side="right")
+
+        ai_cards = [
+            ("TOTAL PREDICTIONS", "total", "#2867A5"),
+            ("ACCEPTED", "accepted", "#15966D"),
+            ("CHANGED", "changed", "#7656C8"),
+            ("IGNORED", "ignored", "#D18A24"),
+            ("PENDING", "pending", "#64748B"),
+            ("SUBMITTED", "submitted", "#0F766E"),
+        ]
+        ai_cards_row = tk.Frame(ai_section, bg="#F3F6FA")
+        ai_cards_row.pack(fill="x")
+
+        for title, key, accent in ai_cards:
+            card = tk.Frame(
+                ai_cards_row, bg="#FFFFFF",
+                highlightbackground="#E2E9F1", highlightthickness=1
+            )
+            card.pack(side="left", fill="both", expand=True, padx=(0, 8))
+            tk.Frame(card, bg=accent, height=3).pack(fill="x")
+            tk.Label(
+                card, text=title, font=("Segoe UI", 8, "bold"),
+                fg="#78889A", bg="#FFFFFF"
+            ).pack(anchor="w", padx=10, pady=(7, 1))
+            value_label = tk.Label(
+                card, text="0", font=("Segoe UI", 19, "bold"),
+                fg="#183B56", bg="#FFFFFF"
+            )
+            value_label.pack(anchor="w", padx=10, pady=(0, 7))
+            self.ai_stat_labels[key] = value_label
+
         self.update_dashboard()
 
     def update_dashboard(self):
         summary = self.issue_manager.generate_summary()
-
         for key, label in self.stat_labels.items():
             value = summary.get(key, 0)
-
             if key == "resolution_percentage":
                 value = f"{value}%"
-
             label.config(text=str(value))
+
+        ai_summary = {key: 0 for key in self.ai_stat_labels}
+        if self.prediction_history is not None:
+            try:
+                ai_summary.update(self.prediction_history.get_summary())
+            except Exception as error:
+                print("Could not load AI prediction history summary:", error)
+        for key, label in self.ai_stat_labels.items():
+            label.config(text=str(ai_summary.get(key, 0)))
 
 
     def create_request_section(self):
@@ -1360,6 +1453,14 @@ class JonoshomadhanApp:
             pady=(4, 15)
         )
 
+        # Existing-request editing does not generate a new AI prediction.
+        # Keep this local state empty so the optional history-update block below
+        # remains safe and cannot reference the prediction state of another form.
+        suggested_category = {
+            "history_id": None,
+            "value": None,
+        }
+
         def save_changes():
             success = self.issue_manager.update_issue(
                 issue.issue_id,
@@ -1372,6 +1473,25 @@ class JonoshomadhanApp:
             )
 
             if success:
+                history_id = suggested_category.get("history_id")
+                if history_id and self.prediction_history is not None:
+                    try:
+                        selected_category = category_var.get()
+                        predicted_category = suggested_category.get("value")
+                        action = (
+                            "accepted"
+                            if selected_category == predicted_category
+                            else "changed"
+                        )
+                        self.prediction_history.update_prediction(
+                            history_id,
+                            action,
+                            selected_category=selected_category,
+                            submitted=True
+                        )
+                    except Exception as error:
+                        print("Could not update submitted AI prediction history:", error)
+
                 messagebox.showinfo(
                     "Success",
                     "Request updated successfully.",
@@ -3094,7 +3214,7 @@ class JonoshomadhanApp:
         form = tk.Toplevel(self.root)
 
         form.title("Add New Service Request")
-        form.geometry("540x650")
+        form.geometry("560x760")
         form.resizable(False, False)
         form.configure(bg="#F4F7FB")
         form.transient(self.root)
@@ -3217,6 +3337,226 @@ class JonoshomadhanApp:
             pady=(4, 15)
         )
 
+        # -------------------------------------------------------------
+        # AI-assisted category suggestion. This is optional: the user
+        # reviews and applies the suggestion; submission stays manual.
+        # -------------------------------------------------------------
+        prediction_var = tk.StringVar(
+            value="AI suggestion: Not generated yet"
+        )
+        suggested_category = {
+            "value": None,
+            "confidence": None,
+            "history_id": None,
+            "action": "pending",
+            "applying_suggestion": False,
+        }
+        LOW_CONFIDENCE_THRESHOLD = 60.0
+
+        prediction_label = tk.Label(
+            fields,
+            textvariable=prediction_var,
+            bg="#F4F7FB",
+            fg="#36566F",
+            font=("Segoe UI", 9),
+            anchor="w",
+            justify="left",
+            wraplength=480
+        )
+        prediction_label.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        def suggest_category():
+            description = description_text.get("1.0", "end").strip()
+
+            if not description:
+                suggested_category["value"] = None
+                suggested_category["confidence"] = None
+                messagebox.showwarning(
+                    "Description Required",
+                    "Please describe the problem before requesting an AI suggestion.",
+                    parent=form
+                )
+                return
+
+            if self.prediction_service is None:
+                suggested_category["value"] = None
+                suggested_category["confidence"] = None
+                prediction_var.set(
+                    "AI suggestion unavailable: prediction service could not be loaded."
+                )
+                return
+
+            try:
+                result = self.prediction_service.predict_category_with_confidence(
+                    description
+                )
+            except Exception as error:
+                suggested_category["value"] = None
+                suggested_category["confidence"] = None
+                prediction_var.set("AI suggestion could not be generated.")
+                messagebox.showerror(
+                    "Prediction Error",
+                    f"Could not generate a category suggestion.\n{error}",
+                    parent=form
+                )
+                return
+
+            if not result:
+                suggested_category["value"] = None
+                suggested_category["confidence"] = None
+                prediction_var.set(
+                    "AI suggestion unavailable. Please check the trained model."
+                )
+                return
+
+            predicted = result.get("category")
+            confidence = result.get("confidence")
+
+            # Reject model output that is not one of the application's categories.
+            if predicted not in self.issue_manager.CATEGORIES:
+                suggested_category["value"] = None
+                suggested_category["confidence"] = None
+                prediction_var.set(
+                    "The model returned an unrecognized category. Please select manually."
+                )
+                return
+
+            # Only unresolved predictions become ignored; retain prior decisions.
+            previous_history_id = suggested_category.get("history_id")
+            if (
+                previous_history_id
+                and suggested_category.get("action") == "pending"
+                and self.prediction_history is not None
+            ):
+                try:
+                    self.prediction_history.update_prediction(
+                        previous_history_id, "ignored"
+                    )
+                except Exception as error:
+                    print("Could not update previous AI prediction history:", error)
+
+            suggested_category["value"] = predicted
+            suggested_category["confidence"] = confidence
+            suggested_category["history_id"] = None
+            suggested_category["action"] = "pending"
+
+            if self.prediction_history is not None:
+                try:
+                    suggested_category["history_id"] = (
+                        self.prediction_history.record_prediction(
+                            description, predicted, confidence=confidence
+                        )
+                    )
+                except Exception as error:
+                    print("Could not save AI prediction history:", error)
+
+            self.update_dashboard()
+
+            if confidence is None:
+                prediction_label.configure(fg="#36566F")
+                prediction_var.set(
+                    f"AI Suggested Category: {predicted} | Confidence unavailable"
+                )
+            elif confidence < LOW_CONFIDENCE_THRESHOLD:
+                prediction_label.configure(fg="#B45309")
+                prediction_var.set(
+                    f"AI Suggested Category: {predicted} | Confidence: {confidence:.2f}%\n"
+                    "Low-confidence prediction. Please review and choose manually if needed."
+                )
+            else:
+                prediction_label.configure(fg="#36566F")
+                prediction_var.set(
+                    f"AI Suggested Category: {predicted} | Confidence: {confidence:.2f}%"
+                )
+
+        def use_suggested_category():
+            predicted = suggested_category["value"]
+            if predicted is None:
+                messagebox.showinfo(
+                    "No Suggestion",
+                    "Generate a valid AI suggestion first.",
+                    parent=form
+                )
+                return
+
+            suggested_category["applying_suggestion"] = True
+            category_var.set(predicted)
+            suggested_category["applying_suggestion"] = False
+
+            history_id = suggested_category.get("history_id")
+            if history_id and self.prediction_history is not None:
+                try:
+                    self.prediction_history.update_prediction(
+                        history_id,
+                        "accepted",
+                        selected_category=predicted
+                    )
+                    suggested_category["action"] = "accepted"
+                except Exception as error:
+                    print("Could not record accepted AI suggestion:", error)
+
+            self.update_dashboard()
+
+        def on_category_changed(*_):
+            history_id = suggested_category.get("history_id")
+            predicted = suggested_category.get("value")
+            selected = category_var.get()
+
+            if (
+                suggested_category.get("applying_suggestion")
+                or not history_id
+                or not predicted
+                or not selected
+                or self.prediction_history is None
+            ):
+                return
+
+            action = "accepted" if selected == predicted else "changed"
+            try:
+                self.prediction_history.update_prediction(
+                    history_id, action, selected_category=selected
+                )
+                suggested_category["action"] = action
+            except Exception as error:
+                print("Could not record category decision:", error)
+            self.update_dashboard()
+
+        category_var.trace_add("write", on_category_changed)
+
+        prediction_buttons = tk.Frame(
+            fields,
+            bg="#F4F7FB"
+        )
+        prediction_buttons.pack(
+            fill="x",
+            pady=(0, 12)
+        )
+
+        tk.Button(
+            prediction_buttons,
+            text="Suggest Category (AI)",
+            command=suggest_category,
+            bg="#245B86",
+            fg="white",
+            font=("Segoe UI", 9, "bold"),
+            padx=12,
+            pady=6
+        ).pack(side="left", padx=(0, 8))
+
+        tk.Button(
+            prediction_buttons,
+            text="Use Suggestion",
+            command=use_suggested_category,
+            bg="#E5EDF5",
+            fg="#173B57",
+            font=("Segoe UI", 9, "bold"),
+            padx=12,
+            pady=6
+        ).pack(side="left")
+
         def submit_request():
             try:
                 ward_number = int(
@@ -3244,6 +3584,23 @@ class JonoshomadhanApp:
             )
 
             if success:
+                history_id = suggested_category.get("history_id")
+                if history_id and self.prediction_history is not None:
+                    try:
+                        selected_category = category_var.get()
+                        predicted_category = suggested_category.get("value")
+                        action = (
+                            "accepted" if selected_category == predicted_category
+                            else "changed"
+                        )
+                        self.prediction_history.update_prediction(
+                            history_id, action,
+                            selected_category=selected_category, submitted=True
+                        )
+                        suggested_category["action"] = action
+                    except Exception as error:
+                        print("Could not update submitted AI prediction history:", error)
+
                 messagebox.showinfo(
                     "Success",
                     f"Request submitted successfully!\n"
@@ -3272,6 +3629,358 @@ class JonoshomadhanApp:
             pady=9
         ).pack(pady=12)
 
+
+    def view_ai_prediction_analytics(self):
+        """Show descriptive analytics calculated from saved AI prediction history."""
+        if self.prediction_history is None:
+            messagebox.showwarning(
+                "AI Analytics Unavailable",
+                "The AI prediction history service is not available.",
+                parent=self.root
+            )
+            return
+
+        try:
+            records = self.prediction_history.get_records()
+        except Exception as error:
+            messagebox.showerror(
+                "AI Analytics Read Failed",
+                f"Could not load AI prediction history.\n\n{error}",
+                parent=self.root
+            )
+            return
+
+        total = len(records)
+        action_counts = {key: 0 for key in ("accepted", "changed", "ignored", "pending")}
+        category_counts = {}
+        confidence_values = []
+        submitted_count = 0
+
+        for record in records:
+            action = str(record.get("action") or "pending").lower()
+            if action not in action_counts:
+                action = "pending"
+            action_counts[action] += 1
+
+            category = str(record.get("predicted_category") or "Uncategorized")
+            category_counts[category] = category_counts.get(category, 0) + 1
+
+            confidence = record.get("confidence")
+            if isinstance(confidence, (int, float)) and 0 <= confidence <= 100:
+                confidence_values.append(float(confidence))
+
+            if record.get("submitted") is True:
+                submitted_count += 1
+
+        decided_count = action_counts["accepted"] + action_counts["changed"]
+        acceptance_rate = (action_counts["accepted"] / decided_count * 100) if decided_count else 0.0
+        change_rate = (action_counts["changed"] / decided_count * 100) if decided_count else 0.0
+        submission_rate = (submitted_count / total * 100) if total else 0.0
+        average_confidence = (sum(confidence_values) / len(confidence_values)) if confidence_values else None
+
+        window = tk.Toplevel(self.root)
+        window.title("Jonoshomadhan | AI Decision Analytics")
+        window.geometry("920x680")
+        window.minsize(760, 560)
+        window.configure(bg="#F3F6FA")
+        window.transient(self.root)
+
+        tk.Label(
+            window, text="AI Prediction Decision Analytics",
+            font=("Segoe UI", 18, "bold"), fg="#183B56", bg="#F3F6FA"
+        ).pack(anchor="w", padx=22, pady=(18, 3))
+        tk.Label(
+            window,
+            text="Descriptive statistics from recorded AI predictions — not a measure of model accuracy.",
+            font=("Segoe UI", 9), fg="#718096", bg="#F3F6FA"
+        ).pack(anchor="w", padx=22, pady=(0, 16))
+
+        metrics_frame = tk.Frame(window, bg="#F3F6FA")
+        metrics_frame.pack(fill="x", padx=16)
+        metrics = [
+            ("AVERAGE CONFIDENCE", f"{average_confidence:.2f}%" if average_confidence is not None else "N/A", "Based on records with confidence"),
+            ("ACCEPTANCE RATE", f"{acceptance_rate:.1f}%", "Accepted / (Accepted + Changed)"),
+            ("CHANGE RATE", f"{change_rate:.1f}%", "Changed / (Accepted + Changed)"),
+            ("SUBMISSION RATE", f"{submission_rate:.1f}%", "Submitted / All predictions"),
+        ]
+        for index, (label, value, note) in enumerate(metrics):
+            card = tk.Frame(metrics_frame, bg="#FFFFFF", highlightbackground="#E2E9F1", highlightthickness=1)
+            card.grid(row=0, column=index, sticky="nsew", padx=5, pady=4)
+            metrics_frame.columnconfigure(index, weight=1)
+            tk.Label(card, text=label, font=("Segoe UI", 8, "bold"), fg="#718096", bg="#FFFFFF").pack(anchor="w", padx=10, pady=(10, 3))
+            tk.Label(card, text=value, font=("Segoe UI", 19, "bold"), fg="#183B56", bg="#FFFFFF").pack(anchor="w", padx=10)
+            tk.Label(card, text=note, font=("Segoe UI", 7), fg="#718096", bg="#FFFFFF", wraplength=175, justify="left").pack(anchor="w", padx=10, pady=(3, 10))
+
+        body = tk.Frame(window, bg="#F3F6FA")
+        body.pack(fill="both", expand=True, padx=22, pady=(16, 8))
+        left = tk.LabelFrame(body, text="Prediction Actions", font=("Segoe UI", 10, "bold"), bg="#FFFFFF", fg="#183B56", padx=12, pady=10)
+        left.pack(side="left", fill="both", expand=True, padx=(0, 8))
+        right = tk.LabelFrame(body, text="Predicted Category Distribution", font=("Segoe UI", 10, "bold"), bg="#FFFFFF", fg="#183B56", padx=12, pady=10)
+        right.pack(side="left", fill="both", expand=True, padx=(8, 0))
+
+        action_colors = {"accepted": "#15966D", "changed": "#7656C8", "ignored": "#D18A24", "pending": "#64748B"}
+        for action, count in action_counts.items():
+            row = tk.Frame(left, bg="#FFFFFF")
+            row.pack(fill="x", pady=8)
+            tk.Label(row, text=action.title(), width=12, anchor="w", font=("Segoe UI", 9), bg="#FFFFFF", fg="#526579").pack(side="left")
+            bar_area = tk.Frame(row, bg="#EDF2F7", height=16)
+            bar_area.pack(side="left", fill="x", expand=True, padx=8)
+            bar_area.pack_propagate(False)
+            if total:
+                tk.Frame(bar_area, bg=action_colors[action], width=max(2, int(220 * count / total))).pack(side="left", fill="y")
+            tk.Label(row, text=f"{count} ({count / total * 100:.1f}%)" if total else "0 (0.0%)", width=12, anchor="e", font=("Segoe UI", 8, "bold"), bg="#FFFFFF", fg="#183B56").pack(side="right")
+
+        category_tree = ttk.Treeview(right, columns=("category", "count", "share"), show="headings", height=9)
+        category_tree.heading("category", text="CATEGORY")
+        category_tree.heading("count", text="PREDICTIONS")
+        category_tree.heading("share", text="SHARE")
+        category_tree.column("category", width=170, anchor="w")
+        category_tree.column("count", width=90, anchor="center")
+        category_tree.column("share", width=80, anchor="center")
+        category_tree.pack(fill="both", expand=True, pady=(4, 8))
+        for category, count in sorted(category_counts.items(), key=lambda item: (-item[1], item[0].lower())):
+            category_tree.insert("", "end", values=(category, count, f"{count / total * 100:.1f}%" if total else "0.0%"))
+
+        footer = tk.Frame(window, bg="#F3F6FA")
+        footer.pack(fill="x", padx=22, pady=(0, 16))
+        tk.Label(
+            footer, text=f"Total predictions: {total}   |   Records with confidence: {len(confidence_values)}   |   Submitted: {submitted_count}",
+            font=("Segoe UI", 8), fg="#718096", bg="#F3F6FA"
+        ).pack(side="left")
+        tk.Button(
+            footer, text="Close", command=window.destroy, bg="#173B57", fg="white",
+            font=("Segoe UI", 9, "bold"), padx=20, pady=7, relief="flat"
+        ).pack(side="right")
+
+    def view_ai_prediction_history(self):
+        """Display searchable and filterable AI prediction history."""
+        if self.prediction_history is None:
+            messagebox.showwarning(
+                "AI History Unavailable",
+                "The AI prediction history service is not available.",
+                parent=self.root
+            )
+            return
+
+        window = tk.Toplevel(self.root)
+        window.title("Jonoshomadhan | AI Prediction History")
+        window.geometry("1180x650")
+        window.minsize(900, 500)
+        window.configure(bg="#F3F6FA")
+        window.transient(self.root)
+
+        heading = tk.Frame(window, bg="#F3F6FA")
+        heading.pack(fill="x", padx=20, pady=(16, 8))
+        tk.Label(
+            heading,
+            text="AI Prediction History",
+            font=("Segoe UI", 17, "bold"),
+            fg="#183B56",
+            bg="#F3F6FA"
+        ).pack(side="left")
+
+        tk.Label(
+            window,
+            text="Review AI category predictions, confidence scores, user decisions and submission status.",
+            font=("Segoe UI", 9),
+            fg="#718096",
+            bg="#F3F6FA"
+        ).pack(anchor="w", padx=20, pady=(0, 10))
+
+        filters = tk.Frame(window, bg="#FFFFFF", highlightbackground="#E2E9F1", highlightthickness=1)
+        filters.pack(fill="x", padx=20, pady=(0, 10))
+
+        tk.Label(filters, text="Search", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(12, 5), pady=10)
+        search_var = tk.StringVar()
+        search_entry = ttk.Entry(filters, textvariable=search_var, width=30)
+        search_entry.pack(side="left", padx=(0, 14), pady=8)
+
+        tk.Label(filters, text="Action", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 5))
+        action_var = tk.StringVar(value="All Actions")
+        action_filter = ttk.Combobox(
+            filters, textvariable=action_var, state="readonly", width=15,
+            values=("All Actions", "accepted", "changed", "ignored", "pending")
+        )
+        action_filter.pack(side="left", padx=(0, 14), pady=8)
+
+        tk.Label(filters, text="Submission", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 5))
+        submitted_var = tk.StringVar(value="All")
+        submitted_filter = ttk.Combobox(
+            filters, textvariable=submitted_var, state="readonly", width=12,
+            values=("All", "Submitted", "Not Submitted")
+        )
+        submitted_filter.pack(side="left", padx=(0, 12), pady=8)
+
+        table_frame = tk.Frame(window, bg="#FFFFFF")
+        table_frame.pack(fill="both", expand=True, padx=20, pady=(0, 8))
+
+        columns = ("timestamp", "description", "predicted", "confidence", "selected", "action", "submitted")
+        tree = ttk.Treeview(table_frame, columns=columns, show="headings", height=15)
+        headings = {
+            "timestamp": ("DATE / TIME", 150, "w"),
+            "description": ("COMPLAINT DESCRIPTION", 300, "w"),
+            "predicted": ("PREDICTED CATEGORY", 145, "center"),
+            "confidence": ("CONFIDENCE", 90, "center"),
+            "selected": ("SELECTED CATEGORY", 145, "center"),
+            "action": ("USER ACTION", 95, "center"),
+            "submitted": ("SUBMITTED", 85, "center"),
+        }
+        for column, (label, width, anchor) in headings.items():
+            tree.heading(column, text=label)
+            tree.column(column, width=width, minwidth=70, anchor=anchor, stretch=True)
+
+        y_scroll = ttk.Scrollbar(table_frame, orient="vertical", command=tree.yview)
+        x_scroll = ttk.Scrollbar(table_frame, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=y_scroll.set, xscrollcommand=x_scroll.set)
+        tree.grid(row=0, column=0, sticky="nsew")
+        y_scroll.grid(row=0, column=1, sticky="ns")
+        x_scroll.grid(row=1, column=0, sticky="ew")
+        table_frame.rowconfigure(0, weight=1)
+        table_frame.columnconfigure(0, weight=1)
+
+        count_label = tk.Label(window, text="0 records", bg="#F3F6FA", fg="#718096", font=("Segoe UI", 9))
+        count_label.pack(anchor="w", padx=22, pady=(0, 5))
+
+        try:
+            records = self.prediction_history.get_records()
+        except Exception as error:
+            messagebox.showerror(
+                "History Read Failed",
+                f"Could not load AI prediction history.\n\n{error}",
+                parent=window
+            )
+            window.destroy()
+            return
+
+        def format_timestamp(value):
+            if not value:
+                return "—"
+            try:
+                return value.replace("T", " ").split(".")[0].replace("+00:00", " UTC")
+            except AttributeError:
+                return str(value)
+
+        def refresh_records(*_):
+            query = search_var.get().strip().lower()
+            selected_action = action_var.get()
+            selected_submission = submitted_var.get()
+            for row in tree.get_children():
+                tree.delete(row)
+
+            visible_count = 0
+            for index, record in enumerate(records):
+                action = str(record.get("action") or "pending").lower()
+                submitted = record.get("submitted") is True
+                searchable = " ".join(str(record.get(key) or "") for key in (
+                    "id", "description", "predicted_category", "selected_category", "action"
+                )).lower()
+
+                if query and query not in searchable:
+                    continue
+                if selected_action != "All Actions" and action != selected_action:
+                    continue
+                if selected_submission == "Submitted" and not submitted:
+                    continue
+                if selected_submission == "Not Submitted" and submitted:
+                    continue
+
+                confidence = record.get("confidence")
+                confidence_text = f"{float(confidence):.2f}%" if isinstance(confidence, (int, float)) else "—"
+                values = (
+                    format_timestamp(record.get("timestamp")),
+                    str(record.get("description") or "—"),
+                    str(record.get("predicted_category") or "—"),
+                    confidence_text,
+                    str(record.get("selected_category") or "—"),
+                    action.title(),
+                    "Yes" if submitted else "No"
+                )
+                tree.insert("", "end", iid=f"history_{index}", values=values, tags=(action,))
+                visible_count += 1
+
+            count_label.config(text=f"{visible_count} of {len(records)} records")
+
+        tree.tag_configure("accepted", foreground="#16805D")
+        tree.tag_configure("changed", foreground="#7656C8")
+        tree.tag_configure("ignored", foreground="#B7791F")
+        tree.tag_configure("pending", foreground="#64748B")
+        search_var.trace_add("write", refresh_records)
+        action_filter.bind("<<ComboboxSelected>>", refresh_records)
+        submitted_filter.bind("<<ComboboxSelected>>", refresh_records)
+        refresh_records()
+
+        def show_selected_details(_event=None):
+            selection = tree.selection()
+            if not selection:
+                return
+            item_index = int(selection[0].replace("history_", ""))
+            record = records[item_index]
+            details = tk.Toplevel(window)
+            details.title("AI Prediction Details")
+            details.geometry("620x440")
+            details.configure(bg="#FFFFFF")
+            details.transient(window)
+
+            tk.Label(
+                details, text="Prediction Details", font=("Segoe UI", 15, "bold"),
+                fg="#183B56", bg="#FFFFFF"
+            ).pack(anchor="w", padx=18, pady=(16, 10))
+
+            detail_text = tk.Text(
+                details, wrap="word", font=("Segoe UI", 10), height=17,
+                padx=12, pady=10, relief="solid", bd=1
+            )
+            detail_text.pack(fill="both", expand=True, padx=18, pady=(0, 12))
+            detail_lines = [
+                f"Prediction ID: {record.get('id', '—')}",
+                f"Timestamp: {format_timestamp(record.get('timestamp'))}",
+                f"Predicted Category: {record.get('predicted_category', '—')}",
+                f"Confidence: {record.get('confidence', '—')}",
+                f"Selected Category: {record.get('selected_category') or '—'}",
+                f"User Action: {str(record.get('action') or 'pending').title()}",
+                f"Submitted: {'Yes' if record.get('submitted') is True else 'No'}",
+                "",
+                "Complaint Description:",
+                str(record.get('description') or '—')
+            ]
+            detail_text.insert("1.0", "\n".join(detail_lines))
+            detail_text.config(state="disabled")
+            tk.Button(
+                details, text="Close", command=details.destroy,
+                bg="#173B57", fg="white", font=("Segoe UI", 9, "bold"),
+                padx=20, pady=6, relief="flat"
+            ).pack(pady=(0, 14))
+
+        tree.bind("<Double-1>", show_selected_details)
+
+        footer = tk.Frame(window, bg="#F3F6FA")
+        footer.pack(fill="x", padx=20, pady=(0, 14))
+        tk.Button(
+            footer, text="Refresh", command=lambda: self._refresh_ai_history_window(records, refresh_records),
+            bg="#2867A5", fg="white", font=("Segoe UI", 9, "bold"),
+            padx=18, pady=7, relief="flat"
+        ).pack(side="left")
+        tk.Button(
+            footer, text="Close", command=window.destroy,
+            bg="#173B57", fg="white", font=("Segoe UI", 9, "bold"),
+            padx=18, pady=7, relief="flat"
+        ).pack(side="right")
+
+    def _refresh_ai_history_window(self, records, refresh_callback):
+        """Reload records for an already-open AI history window."""
+        if self.prediction_history is None:
+            return
+        try:
+            latest_records = self.prediction_history.get_records()
+            records[:] = latest_records
+            refresh_callback()
+            self.update_dashboard()
+        except Exception as error:
+            messagebox.showerror(
+                "Refresh Failed",
+                f"Could not refresh AI prediction history.\n\n{error}",
+                parent=self.root
+            )
 
     def view_analytics(self):
         report_text = self.report_manager.generate_report_text()

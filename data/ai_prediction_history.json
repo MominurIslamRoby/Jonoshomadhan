@@ -1,0 +1,154 @@
+[
+  {
+    "id": "8e0a8a53-f7ad-4d56-8797-7acb78a47743",
+    "timestamp": "2026-12-10T22:05:58.338596+00:00",
+    "description": "Road is damaged by overflowing of water",
+    "predicted_category": "Road Maintenance",
+    "selected_category": "Road Maintenance",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-10T22:06:05.609261+00:00"
+  },
+  {
+    "id": "70167c8c-cf80-41fd-9e06-79d42a28be6b",
+    "timestamp": "2026-12-10T22:07:35.616266+00:00",
+    "description": "street light is not working",
+    "predicted_category": "Street Lighting",
+    "selected_category": "Street Lighting",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-10T22:07:42.997849+00:00"
+  },
+  {
+    "id": "7e55e05e-4cd7-406f-926c-07d1b0533071",
+    "timestamp": "2026-12-11T19:22:41.827763+00:00",
+    "description": "Water is overflowing from drain",
+    "predicted_category": "Drainage",
+    "confidence": 84.5,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:22:41.943079+00:00"
+  },
+  {
+    "id": "de3bc965-7ec1-4166-bddd-a88b5665460f",
+    "timestamp": "2026-12-11T19:22:41.954192+00:00",
+    "description": "Water is overflowing from drain",
+    "predicted_category": "Drainage",
+    "confidence": 84.5,
+    "selected_category": "Drainage",
+    "action": "accepted",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:22:55.242184+00:00"
+  },
+  {
+    "id": "292a3b63-5365-4876-83dd-f08714dbdb2e",
+    "timestamp": "2026-12-11T19:50:58.633214+00:00",
+    "description": "Street Light is not working near Aponm Mart",
+    "predicted_category": "Street Lighting",
+    "confidence": 49.5,
+    "selected_category": "Street Lighting",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-11T19:51:19.841294+00:00"
+  },
+  {
+    "id": "5836b0ee-46f1-4584-939f-9176be786b5a",
+    "timestamp": "2026-12-11T19:53:05.864278+00:00",
+    "description": "Road and Drain need to maintain",
+    "predicted_category": "Road Maintenance",
+    "confidence": 62.0,
+    "selected_category": "Drainage",
+    "action": "changed",
+    "submitted": true,
+    "updated_at": "2026-12-11T19:53:21.834674+00:00"
+  },
+  {
+    "id": "f0fe228a-b71a-4101-9c80-67a13deee8b9",
+    "timestamp": "2026-12-11T19:54:03.874546+00:00",
+    "description": "Light is off near Metro station",
+    "predicted_category": "Street Lighting",
+    "confidence": 29.0,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:54:24.163549+00:00"
+  },
+  {
+    "id": "b851f8f5-d20d-4106-a530-f09af0dcb628",
+    "timestamp": "2026-12-11T19:54:24.175086+00:00",
+    "description": "Light is off near Metro station",
+    "predicted_category": "Street Lighting",
+    "confidence": 29.0,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:54:28.954780+00:00"
+  },
+  {
+    "id": "473fad4d-75e5-4560-a256-644b4fbd6277",
+    "timestamp": "2026-12-11T19:54:28.964760+00:00",
+    "description": "Light is off near Metro station",
+    "predicted_category": "Street Lighting",
+    "confidence": 29.0,
+    "selected_category": "Street Lighting",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-11T19:54:34.458758+00:00"
+  },
+  {
+    "id": "5b3846c5-fa74-42b4-bb00-feaa440857a8",
+    "timestamp": "2026-12-11T19:55:34.299567+00:00",
+    "description": "Road is narrow ,need for maintainance and Street Light is not working",
+    "predicted_category": "Road Maintenance",
+    "confidence": 59.0,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:55:40.571241+00:00"
+  },
+  {
+    "id": "df91c14e-9acd-4e21-bd5b-5e8b486578a1",
+    "timestamp": "2026-12-11T19:55:40.581164+00:00",
+    "description": "Road is narrow ,need for maintainance and Street Light is not working",
+    "predicted_category": "Road Maintenance",
+    "confidence": 59.0,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:55:45.273973+00:00"
+  },
+  {
+    "id": "5fd24b4f-33a1-48b0-9b10-3b2b6ac17bdf",
+    "timestamp": "2026-12-11T19:55:45.284341+00:00",
+    "description": "Road is narrow ,need for maintainance and Street Light is not working",
+    "predicted_category": "Road Maintenance",
+    "confidence": 59.0,
+    "selected_category": "Public Facilities",
+    "action": "changed",
+    "submitted": true,
+    "updated_at": "2026-12-11T19:55:56.186523+00:00"
+  },
+  {
+    "id": "49fa8ab2-2f08-45af-97ca-c4b8a86da245",
+    "timestamp": "2026-12-11T19:57:13.640549+00:00",
+    "description": "The public park has damaged benches and broken facilities.",
+    "predicted_category": "Public Facilities",
+    "confidence": 77.0,
+    "selected_category": "Public Facilities",
+    "action": "accepted",
+    "submitted": false,
+    "updated_at": "2026-12-11T19:57:19.273893+00:00"
+  },
+  {
+    "id": "7355ddb9-c6f2-4648-a052-4eb2b2830260",
+    "timestamp": "2026-12-11T19:57:27.643687+00:00",
+    "description": "The public park has damaged benches and broken facilities.",
+    "predicted_category": "Public Facilities",
+    "confidence": 77.0,
+    "selected_category": "Public Facilities",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-11T19:57:31.259549+00:00"
+  }
+]
