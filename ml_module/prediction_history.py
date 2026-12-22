@@ -1,6 +1,7 @@
 """Persistent, lightweight history for AI-assisted complaint categorization."""
 
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -45,7 +46,24 @@ class PredictionHistory:
             json.dump(records, file, ensure_ascii=False, indent=2)
         temporary_path.replace(self.file_path)
 
+    @staticmethod
+    def _validate_confidence(confidence):
+        """Accept an optional finite confidence percentage between 0 and 100."""
+        if confidence is None:
+            return
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not math.isfinite(confidence)
+            or not 0 <= confidence <= 100
+        ):
+            raise ValueError(
+                "Confidence must be a finite number between 0 and 100, "
+                "or None when unavailable."
+            )
+
     def record_prediction(self, description, predicted_category, confidence=None):
+        self._validate_confidence(confidence)
         record_id = str(uuid4())
         records = self._read_records()
         records.append({
