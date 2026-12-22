@@ -36,6 +36,33 @@ class PredictionHistoryValidationTests(unittest.TestCase):
         self.assertEqual(self.history.get_records(), expected)
         self.assertEqual(self.history.get_summary()["total"], 1)
 
+    def test_accepts_valid_confidence_percentage(self):
+        self.history.record_prediction("Blocked drain", "Sanitation", 78.5)
+
+        record = self.history.get_records()[0]
+        self.assertEqual(record["confidence"], 78.5)
+
+    def test_accepts_missing_confidence(self):
+        self.history.record_prediction("Blocked drain", "Sanitation")
+
+        self.assertIsNone(self.history.get_records()[0]["confidence"])
+
+    def test_rejects_confidence_outside_percentage_range(self):
+        for confidence in (-0.1, 100.1):
+            with self.subTest(confidence=confidence):
+                with self.assertRaisesRegex(ValueError, "between 0 and 100"):
+                    self.history.record_prediction(
+                        "Blocked drain", "Sanitation", confidence
+                    )
+
+    def test_rejects_non_numeric_or_non_finite_confidence(self):
+        for confidence in ("high", True, float("nan"), float("inf")):
+            with self.subTest(confidence=confidence):
+                with self.assertRaisesRegex(ValueError, "finite number"):
+                    self.history.record_prediction(
+                        "Blocked drain", "Sanitation", confidence
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
