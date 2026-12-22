@@ -12,28 +12,23 @@ TEST_PATH = CURRENT_FOLDER / "dataset" / "test.csv"
 
 
 def extract_features():
-    # Load training and testing datasets
+    
     train_df = pd.read_csv(TRAIN_PATH)
     test_df = pd.read_csv(TEST_PATH)
 
-    # Separate complaint descriptions
     X_train = train_df["description"]
     X_test = test_df["description"]
 
-    # Initialize TF-IDF vectorizer
     vectorizer = TfidfVectorizer(
         lowercase=True,
         stop_words="english",
         ngram_range=(1, 2)
     )
 
-    # Learn vocabulary and IDF from training data only
     X_train_tfidf = vectorizer.fit_transform(X_train)
 
-    # Transform testing data using the same vocabulary
     X_test_tfidf = vectorizer.transform(X_test)
-
-    # Display results
+  
     print("=" * 50)
     print("TF-IDF FEATURE EXTRACTION")
     print("=" * 50)

@@ -2,10 +2,10 @@ import json
 from pathlib import Path
 from collections import Counter
 
-# Step 1: Find the existing project folder
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# Step 2: Locate the existing complaints JSON file
+
 DATA_PATH = PROJECT_ROOT / "data" / "issues.json"
 
 
@@ -24,16 +24,16 @@ def inspect_dataset(complaints):
     print("JONOSHOMADHAN DATASET INSPECTION")
     print("=" * 50)
 
-    # Total number of records
+  
     print("\nTotal complaints:", len(complaints))
 
-    # Display available columns
+   
     if complaints:
         print("\nAvailable fields:")
         for field in complaints[0].keys():
             print("-", field)
 
-    # Count complaints by category
+
     categories = [
         item.get("category")
         for item in complaints
@@ -46,7 +46,7 @@ def inspect_dataset(complaints):
     for category, count in category_counts.items():
         print(f"{category}: {count}")
 
-    # Check missing descriptions and categories
+   
     missing_description = 0
     missing_category = 0
 
@@ -62,7 +62,7 @@ def inspect_dataset(complaints):
     print("Missing descriptions:", missing_description)
     print("Missing categories:", missing_category)
 
-    # Display sample complaint records
+    
     print("\nSample Complaints:")
 
     for item in complaints[:3]:

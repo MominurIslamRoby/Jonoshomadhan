@@ -274,5 +274,17 @@
         "department": "Not Assigned",
         "status": "Submitted",
         "assigned_officer_id": null
+    },
+    {
+        "issue_id": "JS-1024",
+        "corporation_id": "CC-001",
+        "ward_number": 11,
+        "category": "Drainage",
+        "location": "Mirpur",
+        "description": "water is overflowing through the drain nearby Mirpur Kalshi road",
+        "submission_date": "2026-12-21",
+        "department": "Not Assigned",
+        "status": "Submitted",
+        "assigned_officer_id": null
     }
 ]

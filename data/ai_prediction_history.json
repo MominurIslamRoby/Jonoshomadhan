@@ -150,5 +150,27 @@
     "action": "accepted",
     "submitted": true,
     "updated_at": "2026-12-11T19:57:31.259549+00:00"
+  },
+  {
+    "id": "9b59b439-0418-4410-8d01-bd2ec3e908e2",
+    "timestamp": "2026-12-21T11:05:48.833273+00:00",
+    "description": "water is overflowing through the drain nearby Mirpur Kalshi road",
+    "predicted_category": "Drainage",
+    "confidence": 52.0,
+    "selected_category": null,
+    "action": "ignored",
+    "submitted": false,
+    "updated_at": "2026-12-21T11:05:48.992557+00:00"
+  },
+  {
+    "id": "19bf85ad-5a49-4d23-bd67-891c4f6c65b7",
+    "timestamp": "2026-12-21T11:05:49.001326+00:00",
+    "description": "water is overflowing through the drain nearby Mirpur Kalshi road",
+    "predicted_category": "Drainage",
+    "confidence": 52.0,
+    "selected_category": "Drainage",
+    "action": "accepted",
+    "submitted": true,
+    "updated_at": "2026-12-21T11:06:46.559087+00:00"
   }
 ]

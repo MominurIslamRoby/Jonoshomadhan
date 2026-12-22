@@ -3,13 +3,13 @@ import json
 from pathlib import Path
 from collections import Counter
 
-# Locate the project directory
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# Locate the original JSON dataset
+
 DATA_PATH = PROJECT_ROOT / "data" / "issues.json"
 
-# Our five expected complaint categories
+
 EXPECTED_CATEGORIES = {
     "Waste Management",
     "Road Maintenance",
@@ -21,7 +21,7 @@ EXPECTED_CATEGORIES = {
 
 def main():
 
-    # Read the JSON file
+    
     with open(DATA_PATH, "r", encoding="utf-8") as file:
         complaints = json.load(file)
 
@@ -29,7 +29,7 @@ def main():
     print("DATA QUALITY ANALYSIS")
     print("=" * 50)
 
-    # 1. Check duplicate complaint IDs
+    
     ids = [item.get("issue_id") for item in complaints]
     duplicate_ids = [
         item for item, count in Counter(ids).items()
@@ -38,7 +38,7 @@ def main():
 
     print("\nDuplicate IDs:", duplicate_ids)
 
-    # 2. Check duplicate descriptions
+    
     descriptions = [
         str(item.get("description") or "").strip().lower()
         for item in complaints
@@ -55,7 +55,7 @@ def main():
 
     print("Duplicate descriptions:", duplicate_descriptions)
 
-    # 3. Check unknown categories
+    
     actual_categories = {
         item.get("category")
         for item in complaints
@@ -66,7 +66,7 @@ def main():
 
     print("Unknown categories:", unknown_categories)
 
-    # 4. Check category balance
+    
     category_counts = Counter(
         item.get("category")
         for item in complaints

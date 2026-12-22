@@ -2,14 +2,14 @@
 import csv
 from pathlib import Path
 
-# Find the project folder
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# Output CSV file
+
 OUTPUT_PATH = Path(__file__).resolve().parent / "synthetic_complaints.csv"
 
 
-# Synthetic complaint examples grouped by category
+
 synthetic_data = {
 
     "Waste Management": [

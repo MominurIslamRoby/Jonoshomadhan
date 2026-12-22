@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog, font as tkfont
 from datetime import date
 from pathlib import Path
 from math import ceil
@@ -41,7 +41,7 @@ class JonoshomadhanApp:
         self.root.title("JONOSHOMADHAN | Citizen Service Management")
         self.root.geometry("1480x900")
         self.root.minsize(1180, 760)
-        self.root.configure(bg="#F3F6FA")
+        self.root.configure(bg="#EAF0F6")
 
         self.asset_dir = Path(__file__).resolve().parent / "assets"
         self.logo_image = None
@@ -117,62 +117,173 @@ class JonoshomadhanApp:
             )
 
 
+    def _select_ui_font(self):
+        """Choose an installed modern UI font, with dependable fallbacks."""
+        try:
+            available = set(tkfont.families(self.root))
+        except Exception:
+            available = set()
+
+        for family in ("Aptos", "Segoe UI Variable", "Segoe UI", "Calibri", "Arial"):
+            if family in available:
+                return family
+        return "TkDefaultFont"
+
+
     def configure_styles(self):
-        style = ttk.Style()
+        """Apply the shared visual theme to native ttk controls."""
+        style = ttk.Style(self.root)
 
         try:
             style.theme_use("clam")
         except tk.TclError:
             pass
 
-        style.configure(
-            "Treeview",
-            background="#FFFFFF",
-            foreground="#26364A",
-            fieldbackground="#FFFFFF",
-            rowheight=38,
-            font=("Segoe UI", 10),
-            borderwidth=0
-        )
+        self.font_family = self._select_ui_font()
+        self.ui_palette = {
+            "background": "#EAF0F6",
+            "surface": "#FBFDFF",
+            "surface_alt": "#F1F5FA",
+            "navy": "#163A52",
+            "text": "#25384B",
+            "muted": "#65788D",
+            "line": "#D7E1EC",
+            "teal": "#0B8F83",
+            "selection": "#D5E8F0",
+        }
 
         style.configure(
+            ".",
+            font=(self.font_family, 10),
+            background=self.ui_palette["background"],
+            foreground=self.ui_palette["text"]
+        )
+        style.configure(
+            "Treeview",
+            background=self.ui_palette["surface"],
+            foreground=self.ui_palette["text"],
+            fieldbackground=self.ui_palette["surface"],
+            rowheight=42,
+            font=(self.font_family, 10),
+            borderwidth=0,
+            relief="flat"
+        )
+        style.configure(
             "Treeview.Heading",
-            background="#EAF0F7",
-            foreground="#344B63",
-            font=("Segoe UI", 10, "bold"),
+            background="#E6EDF5",
+            foreground=self.ui_palette["navy"],
+            font=(self.font_family, 9, "bold"),
             relief="flat",
-            padding=(12, 10)
+            padding=(13, 12)
         )
-
         style.map(
             "Treeview",
-            background=[("selected", "#DCEBFA")],
-            foreground=[("selected", "#173B57")]
+            background=[("selected", self.ui_palette["selection"])],
+            foreground=[("selected", self.ui_palette["navy"])]
         )
-
         style.map(
             "Treeview.Heading",
-            background=[("active", "#DCE6F0")]
+            background=[("active", "#E4ECF4")],
+            foreground=[("active", self.ui_palette["navy"])]
+        )
+
+        style.configure(
+            "TEntry",
+            fieldbackground=self.ui_palette["surface"],
+            foreground=self.ui_palette["text"],
+            insertcolor=self.ui_palette["navy"],
+            padding=(10, 8),
+            borderwidth=1,
+            relief="flat"
+        )
+        style.map(
+            "TEntry",
+            fieldbackground=[("disabled", "#F0F3F7"), ("!disabled", "#FBFDFF")],
+            bordercolor=[("focus", self.ui_palette["teal"]), ("!focus", self.ui_palette["line"])]
         )
 
         style.configure(
             "TCombobox",
-            padding=8,
-            font=("Segoe UI", 10)
+            fieldbackground=self.ui_palette["surface"],
+            background=self.ui_palette["surface"],
+            foreground=self.ui_palette["text"],
+            arrowcolor=self.ui_palette["navy"],
+            padding=(10, 8),
+            font=(self.font_family, 10),
+            borderwidth=1,
+            relief="flat"
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", "#FBFDFF"), ("disabled", "#F0F3F7")],
+            selectbackground=[("readonly", "#FBFDFF")],
+            selectforeground=[("readonly", self.ui_palette["text"])],
+            bordercolor=[("focus", self.ui_palette["teal"]), ("!focus", self.ui_palette["line"])]
         )
 
         style.configure(
             "TButton",
-            font=("Segoe UI", 10, "bold"),
-            padding=(12, 9)
+            font=(self.font_family, 10, "bold"),
+            padding=(13, 9),
+            background="#E5ECF4",
+            foreground=self.ui_palette["navy"],
+            borderwidth=0,
+            focusthickness=0
+        )
+        style.map(
+            "TButton",
+            background=[("pressed", "#DCE6EF"), ("active", "#DCE7F0")],
+            foreground=[("disabled", "#94A3B8"), ("!disabled", self.ui_palette["navy"])]
         )
 
         style.configure(
             "TScrollbar",
-            background="#D7E0EA",
-            troughcolor="#F3F6FA",
-            bordercolor="#F3F6FA",
-            arrowcolor="#526579"
+            background="#C7D4E1",
+            troughcolor=self.ui_palette["background"],
+            bordercolor=self.ui_palette["background"],
+            arrowcolor="#536B80",
+            gripcount=0
+        )
+
+        # Semantic button styles used by the existing screens.
+        style.configure(
+            "Primary.TButton",
+            font=(self.font_family, 10, "bold"),
+            padding=(16, 10),
+            background="#176B87",
+            foreground="#FFFFFF",
+            borderwidth=0
+        )
+        style.map(
+            "Primary.TButton",
+            background=[("pressed", "#104F68"), ("active", "#1D7D9D")],
+            foreground=[("disabled", "#B8C5D1"), ("!disabled", "#FFFFFF")]
+        )
+        style.configure(
+            "Success.TButton",
+            font=(self.font_family, 10, "bold"),
+            padding=(16, 10),
+            background="#16866F",
+            foreground="#FFFFFF",
+            borderwidth=0
+        )
+        style.map(
+            "Success.TButton",
+            background=[("pressed", "#0F6554"), ("active", "#1A987E")],
+            foreground=[("disabled", "#B8C5D1"), ("!disabled", "#FFFFFF")]
+        )
+        style.configure(
+            "Danger.TButton",
+            font=(self.font_family, 10, "bold"),
+            padding=(16, 10),
+            background="#B94A55",
+            foreground="#FFFFFF",
+            borderwidth=0
+        )
+        style.map(
+            "Danger.TButton",
+            background=[("pressed", "#8F3540"), ("active", "#CC5964")],
+            foreground=[("disabled", "#B8C5D1"), ("!disabled", "#FFFFFF")]
         )
 
 
@@ -227,7 +338,7 @@ class JonoshomadhanApp:
     def create_header(self):
         header = tk.Frame(
             self.root,
-            bg="#FFFFFF",
+            bg="#FBFDFF",
             height=112
         )
 
@@ -238,7 +349,7 @@ class JonoshomadhanApp:
         # and clipping the image when geometry propagation is disabled.
         brand_area = tk.Frame(
             header,
-            bg="#FFFFFF",
+            bg="#FBFDFF",
             width=560,
             height=100
         )
@@ -250,7 +361,7 @@ class JonoshomadhanApp:
             tk.Label(
                 brand_area,
                 image=self.logo_image,
-                bg="#FFFFFF",
+                bg="#FBFDFF",
                 bd=0
             ).pack(
                 side="left",
@@ -263,9 +374,9 @@ class JonoshomadhanApp:
             tk.Label(
                 brand_area,
                 text="JONOSHOMADHAN",
-                font=("Segoe UI", 22, "bold"),
-                fg="#102F49",
-                bg="#FFFFFF"
+                font=(self.font_family, 22, "bold"),
+                fg="#102F46",
+                bg="#FBFDFF"
             ).pack(
                 side="left",
                 expand=True,
@@ -274,7 +385,7 @@ class JonoshomadhanApp:
 
         right_area = tk.Frame(
             header,
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         )
 
         right_area.pack(
@@ -286,22 +397,22 @@ class JonoshomadhanApp:
         tk.Label(
             right_area,
             text="ADMINISTRATION CONSOLE",
-            font=("Segoe UI", 9, "bold"),
-            fg="#173B57",
-            bg="#FFFFFF"
+            font=(self.font_family, 9, "bold"),
+            fg="#163A52",
+            bg="#FBFDFF"
         ).pack(anchor="e")
 
         tk.Label(
             right_area,
             text=date.today().strftime("%A, %d %B %Y"),
-            font=("Segoe UI", 10),
-            fg="#718096",
-            bg="#FFFFFF"
+            font=(self.font_family, 10),
+            fg="#65788D",
+            bg="#FBFDFF"
         ).pack(anchor="e", pady=(5, 0))
 
         tk.Frame(
             self.root,
-            bg="#079C91",
+            bg="#0B9F91",
             height=4
         ).pack(fill="x")
 
@@ -311,7 +422,7 @@ class JonoshomadhanApp:
         parent,
         icon_name,
         color,
-        background="#FFFFFF",
+        background="#FBFDFF",
         size=28
     ):
         canvas = tk.Canvas(
@@ -505,7 +616,7 @@ class JonoshomadhanApp:
     def create_dashboard(self):
         self.dashboard = tk.Frame(
             self.root,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         self.dashboard.pack(
@@ -516,7 +627,7 @@ class JonoshomadhanApp:
 
         intro = tk.Frame(
             self.dashboard,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         intro.pack(
@@ -527,17 +638,17 @@ class JonoshomadhanApp:
         tk.Label(
             intro,
             text="Overview",
-            font=("Segoe UI", 17, "bold"),
-            fg="#183B56",
-            bg="#F3F6FA"
+            font=(self.font_family, 17, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(side="left")
 
         tk.Label(
             intro,
             text="Live summary of citizen service requests",
-            font=("Segoe UI", 9),
-            fg="#718096",
-            bg="#F3F6FA"
+            font=(self.font_family, 9),
+            fg="#65788D",
+            bg="#EAF0F6"
         ).pack(
             side="left",
             padx=12,
@@ -546,7 +657,7 @@ class JonoshomadhanApp:
 
         cards = [
             ("TOTAL REQUESTS", "total", "#2867A5", "document"),
-            ("RESOLVED", "resolved", "#15966D", "check"),
+            ("RESOLVED", "resolved", "#16866F", "check"),
             ("PENDING", "pending", "#D18A24", "clock"),
             ("RESOLUTION RATE", "resolution_percentage", "#7656C8", "percent")
         ]
@@ -554,9 +665,10 @@ class JonoshomadhanApp:
         for title, key, accent, icon_name in cards:
             card = tk.Frame(
                 self.dashboard,
-                bg="#FFFFFF",
-                highlightbackground="#E2E9F1",
-                highlightthickness=1
+                bg="#FBFDFF",
+                highlightbackground="#D7E1EC",
+                highlightthickness=1,
+                bd=0
             )
 
             card.pack(
@@ -574,7 +686,7 @@ class JonoshomadhanApp:
 
             content = tk.Frame(
                 card,
-                bg="#FFFFFF"
+                bg="#FBFDFF"
             )
 
             content.pack(
@@ -587,7 +699,7 @@ class JonoshomadhanApp:
 
             top = tk.Frame(
                 content,
-                bg="#FFFFFF"
+                bg="#FBFDFF"
             )
 
             top.pack(fill="x")
@@ -595,25 +707,25 @@ class JonoshomadhanApp:
             tk.Label(
                 top,
                 text=title,
-                font=("Segoe UI", 9, "bold"),
-                fg="#78889A",
-                bg="#FFFFFF"
+                font=(self.font_family, 9, "bold"),
+                fg="#718398",
+                bg="#FBFDFF"
             ).pack(side="left")
 
             self.create_vector_icon(
                 top,
                 icon_name,
                 accent,
-                background="#F3F7FB",
+                background="#E8EFF6",
                 size=34
             ).pack(side="right")
 
             value_label = tk.Label(
                 content,
                 text="0",
-                font=("Segoe UI", 27, "bold"),
-                fg="#183B56",
-                bg="#FFFFFF"
+                font=(self.font_family, 27, "bold"),
+                fg="#163A52",
+                bg="#FBFDFF"
             )
 
             value_label.pack(
@@ -624,23 +736,23 @@ class JonoshomadhanApp:
             self.stat_labels[key] = value_label
 
         # AI prediction history summary cards use a separate JSON file.
-        ai_section = tk.Frame(self.dashboard, bg="#F3F6FA")
+        ai_section = tk.Frame(self.dashboard, bg="#EAF0F6")
         ai_section.pack(fill="x", pady=(10, 0))
-        ai_heading = tk.Frame(ai_section, bg="#F3F6FA")
+        ai_heading = tk.Frame(ai_section, bg="#EAF0F6")
         ai_heading.pack(fill="x", pady=(0, 6))
         tk.Label(
             ai_heading, text="AI Prediction Insights",
-            font=("Segoe UI", 11, "bold"), fg="#183B56", bg="#F3F6FA"
+            font=(self.font_family, 11, "bold"), fg="#163A52", bg="#EAF0F6"
         ).pack(side="left")
         tk.Button(
             ai_heading,
             text="Decision Analytics",
             command=self.view_ai_prediction_analytics,
-            bg="#15966D",
+            bg="#16866F",
             fg="white",
-            activebackground="#117A59",
+            activebackground="#116B59",
             activeforeground="white",
-            font=("Segoe UI", 8, "bold"),
+            font=(self.font_family, 8, "bold"),
             padx=10,
             pady=4,
             relief="flat",
@@ -650,11 +762,11 @@ class JonoshomadhanApp:
             ai_heading,
             text="View Prediction History",
             command=self.view_ai_prediction_history,
-            bg="#173B57",
+            bg="#163A52",
             fg="white",
-            activebackground="#245777",
+            activebackground="#24516D",
             activeforeground="white",
-            font=("Segoe UI", 8, "bold"),
+            font=(self.font_family, 8, "bold"),
             padx=10,
             pady=4,
             relief="flat",
@@ -663,29 +775,30 @@ class JonoshomadhanApp:
 
         ai_cards = [
             ("TOTAL PREDICTIONS", "total", "#2867A5"),
-            ("ACCEPTED", "accepted", "#15966D"),
+            ("ACCEPTED", "accepted", "#16866F"),
             ("CHANGED", "changed", "#7656C8"),
             ("IGNORED", "ignored", "#D18A24"),
             ("PENDING", "pending", "#64748B"),
             ("SUBMITTED", "submitted", "#0F766E"),
         ]
-        ai_cards_row = tk.Frame(ai_section, bg="#F3F6FA")
+        ai_cards_row = tk.Frame(ai_section, bg="#EAF0F6")
         ai_cards_row.pack(fill="x")
 
         for title, key, accent in ai_cards:
             card = tk.Frame(
-                ai_cards_row, bg="#FFFFFF",
-                highlightbackground="#E2E9F1", highlightthickness=1
+                ai_cards_row, bg="#FBFDFF",
+                highlightbackground="#D7E1EC", highlightthickness=1,
+                bd=0
             )
             card.pack(side="left", fill="both", expand=True, padx=(0, 8))
             tk.Frame(card, bg=accent, height=3).pack(fill="x")
             tk.Label(
-                card, text=title, font=("Segoe UI", 8, "bold"),
-                fg="#78889A", bg="#FFFFFF"
+                card, text=title, font=(self.font_family, 8, "bold"),
+                fg="#718398", bg="#FBFDFF"
             ).pack(anchor="w", padx=10, pady=(7, 1))
             value_label = tk.Label(
-                card, text="0", font=("Segoe UI", 19, "bold"),
-                fg="#183B56", bg="#FFFFFF"
+                card, text="0", font=(self.font_family, 19, "bold"),
+                fg="#163A52", bg="#FBFDFF"
             )
             value_label.pack(anchor="w", padx=10, pady=(0, 7))
             self.ai_stat_labels[key] = value_label
@@ -713,7 +826,7 @@ class JonoshomadhanApp:
     def create_request_section(self):
         section = tk.Frame(
             self.root,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         section.pack(
@@ -725,7 +838,7 @@ class JonoshomadhanApp:
 
         title_row = tk.Frame(
             section,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         title_row.pack(
@@ -735,7 +848,7 @@ class JonoshomadhanApp:
 
         title_group = tk.Frame(
             title_row,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         title_group.pack(side="left")
@@ -743,23 +856,23 @@ class JonoshomadhanApp:
         tk.Label(
             title_group,
             text="Service Requests",
-            font=("Segoe UI", 18, "bold"),
-            fg="#183B56",
-            bg="#F3F6FA"
+            font=(self.font_family, 18, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(anchor="w")
 
         tk.Label(
             title_group,
             text="Review, assign and track citizen-reported issues",
-            font=("Segoe UI", 9),
-            fg="#718096",
-            bg="#F3F6FA"
+            font=(self.font_family, 9),
+            fg="#65788D",
+            bg="#EAF0F6"
         ).pack(anchor="w", pady=(2, 0))
 
         toolbar = tk.Frame(
             section,
-            bg="#FFFFFF",
-            highlightbackground="#E2E9F1",
+            bg="#FBFDFF",
+            highlightbackground="#D7E1EC",
             highlightthickness=1
         )
 
@@ -770,7 +883,7 @@ class JonoshomadhanApp:
 
         search_area = tk.Frame(
             toolbar,
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         )
 
         search_area.pack(
@@ -781,8 +894,8 @@ class JonoshomadhanApp:
 
         search_shell = tk.Frame(
             search_area,
-            bg="#F6F8FB",
-            highlightbackground="#DCE4ED",
+            bg="#F1F5FA",
+            highlightbackground="#CBD8E5",
             highlightthickness=1
         )
 
@@ -792,7 +905,7 @@ class JonoshomadhanApp:
             search_shell,
             "search",
             "#7890A6",
-            background="#F6F8FB",
+            background="#F1F5FA",
             size=30
         ).pack(
             side="left",
@@ -802,13 +915,13 @@ class JonoshomadhanApp:
         search_entry = tk.Entry(
             search_shell,
             textvariable=self.search_var,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
             width=28,
             relief="flat",
             bd=0,
-            bg="#F6F8FB",
-            fg="#26364A",
-            insertbackground="#26364A"
+            bg="#F1F5FA",
+            fg="#25384B",
+            insertbackground="#25384B"
         )
 
         search_entry.pack(
@@ -826,7 +939,7 @@ class JonoshomadhanApp:
             search_area,
             "Search",
             self.search_issues,
-            "#173B57"
+            "#163A52"
         ).pack(
             side="left",
             padx=(8, 5)
@@ -836,13 +949,13 @@ class JonoshomadhanApp:
             search_area,
             "Clear",
             self.clear_search,
-            "#E9EEF4",
+            "#E6EDF5",
             "#40546A"
         ).pack(side="left")
 
         action_area = tk.Frame(
             toolbar,
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         )
 
         action_area.pack(
@@ -883,7 +996,7 @@ class JonoshomadhanApp:
             action_area,
             "Refresh",
             self.refresh_table,
-            "#E9EEF4",
+            "#E6EDF5",
             "#40546A"
         ).pack(
             side="left",
@@ -892,7 +1005,7 @@ class JonoshomadhanApp:
 
         footer = tk.Frame(
             section,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         footer.pack(
@@ -903,9 +1016,9 @@ class JonoshomadhanApp:
         tk.Label(
             footer,
             text="SELECT A REQUEST TO VIEW DETAILS OR TAKE ACTION",
-            font=("Segoe UI", 8, "bold"),
+            font=(self.font_family, 8, "bold"),
             fg="#8291A1",
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         ).pack(
             side="left",
             pady=8
@@ -914,7 +1027,7 @@ class JonoshomadhanApp:
         # Status filter placed between the instruction and action buttons.
         filter_area = tk.Frame(
             footer,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         filter_area.pack(
@@ -926,9 +1039,9 @@ class JonoshomadhanApp:
         tk.Label(
             filter_area,
             text="FILTER BY STATUS",
-            font=("Segoe UI", 8, "bold"),
-            fg="#718096",
-            bg="#F3F6FA"
+            font=(self.font_family, 8, "bold"),
+            fg="#65788D",
+            bg="#EAF0F6"
         ).pack(
             side="left",
             padx=(0, 8)
@@ -944,7 +1057,7 @@ class JonoshomadhanApp:
             values=status_options,
             state="readonly",
             width=19,
-            font=("Segoe UI", 9)
+            font=(self.font_family, 9)
         )
 
         self.status_filter_combo.pack(side="left")
@@ -955,7 +1068,7 @@ class JonoshomadhanApp:
 
         action_group = tk.Frame(
             footer,
-            bg="#F3F6FA"
+            bg="#EAF0F6"
         )
 
         action_group.pack(side="right")
@@ -990,8 +1103,8 @@ class JonoshomadhanApp:
 
         table_card = tk.Frame(
             section,
-            bg="#FFFFFF",
-            highlightbackground="#E0E7EF",
+            bg="#FBFDFF",
+            highlightbackground="#D7E1EC",
             highlightthickness=1
         )
 
@@ -1002,7 +1115,7 @@ class JonoshomadhanApp:
 
         table_heading = tk.Frame(
             table_card,
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         )
 
         table_heading.pack(
@@ -1014,24 +1127,24 @@ class JonoshomadhanApp:
         tk.Label(
             table_heading,
             text="REQUEST REGISTER",
-            font=("Segoe UI", 9, "bold"),
+            font=(self.font_family, 9, "bold"),
             fg="#526477",
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         ).pack(side="left")
 
         self.record_count_label = tk.Label(
             table_heading,
             text="0 RECORDS",
-            font=("Segoe UI", 8, "bold"),
-            fg="#718096",
-            bg="#FFFFFF"
+            font=(self.font_family, 8, "bold"),
+            fg="#65788D",
+            bg="#FBFDFF"
         )
 
         self.record_count_label.pack(side="right")
 
         table_frame = tk.Frame(
             table_card,
-            bg="#FFFFFF"
+            bg="#FBFDFF"
         )
 
         table_frame.pack(
@@ -1101,12 +1214,12 @@ class JonoshomadhanApp:
 
         self.table.tag_configure(
             "evenrow",
-            background="#FFFFFF"
+            background="#FBFDFF"
         )
 
         self.table.tag_configure(
             "oddrow",
-            background="#F6F9FC"
+            background="#EEF3F8"
         )
 
         self.table.grid(
@@ -1145,7 +1258,7 @@ class JonoshomadhanApp:
         text,
         command,
         background,
-        foreground="#FFFFFF",
+        foreground="#FBFDFF",
         width=None
     ):
         options = {
@@ -1174,7 +1287,7 @@ class JonoshomadhanApp:
 
         hover_background = self.blend_color(
             background,
-            "#FFFFFF",
+            "#FBFDFF",
             0.12
         )
 
@@ -1364,21 +1477,21 @@ class JonoshomadhanApp:
         form.title("Edit Service Request")
         form.geometry("520x470")
         form.resizable(False, False)
-        form.configure(bg="#F4F7FB")
+        form.configure(bg="#EAF0F6")
         form.transient(self.root)
         form.grab_set()
 
         tk.Label(
             form,
             text=f"Edit Request: {issue.issue_id}",
-            font=("Segoe UI", 16, "bold"),
-            fg="#173B57",
-            bg="#F4F7FB"
+            font=(self.font_family, 16, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(pady=15)
 
         fields = tk.Frame(
             form,
-            bg="#F4F7FB"
+            bg="#EAF0F6"
         )
 
         fields.pack(
@@ -1389,8 +1502,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Category",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         category_var = tk.StringVar(
@@ -1410,13 +1523,13 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Location",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         location_entry = tk.Entry(
             fields,
-            font=("Segoe UI", 11)
+            font=(self.font_family, 11)
         )
 
         location_entry.insert(
@@ -1432,14 +1545,14 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Description",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         description_text = tk.Text(
             fields,
             height=6,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
             wrap="word"
         )
 
@@ -1514,7 +1627,7 @@ class JonoshomadhanApp:
             command=save_changes,
             bg="#2563A6",
             fg="white",
-            font=("Segoe UI", 11, "bold"),
+            font=(self.font_family, 11, "bold"),
             padx=25,
             pady=8
         ).pack(pady=10)
@@ -1583,21 +1696,21 @@ class JonoshomadhanApp:
         form.title("Manage Request Assignment")
         form.geometry("520x450")
         form.resizable(False, False)
-        form.configure(bg="#F4F7FB")
+        form.configure(bg="#EAF0F6")
         form.transient(self.root)
         form.grab_set()
 
         tk.Label(
             form,
             text=f"Manage Request: {issue.issue_id}",
-            font=("Segoe UI", 16, "bold"),
-            fg="#173B57",
-            bg="#F4F7FB"
+            font=(self.font_family, 16, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(pady=18)
 
         fields = tk.Frame(
             form,
-            bg="#F4F7FB"
+            bg="#EAF0F6"
         )
 
         fields.pack(
@@ -1608,8 +1721,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Assign Department",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F4F7FB"
+            font=(self.font_family, 10, "bold"),
+            bg="#EAF0F6"
         ).pack(anchor="w")
 
         department_by_name = {
@@ -1645,8 +1758,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Assign Officer",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F4F7FB"
+            font=(self.font_family, 10, "bold"),
+            bg="#EAF0F6"
         ).pack(anchor="w")
 
         officer_var = tk.StringVar()
@@ -1715,8 +1828,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Request Status",
-            font=("Segoe UI", 10, "bold"),
-            bg="#F4F7FB"
+            font=(self.font_family, 10, "bold"),
+            bg="#EAF0F6"
         ).pack(anchor="w")
 
         status_var = tk.StringVar(
@@ -1817,7 +1930,7 @@ class JonoshomadhanApp:
             command=save_assignment,
             bg="#16805D",
             fg="white",
-            font=("Segoe UI", 11, "bold"),
+            font=(self.font_family, 11, "bold"),
             padx=20,
             pady=8
         ).pack(pady=12)
@@ -1832,7 +1945,7 @@ class JonoshomadhanApp:
 
         window.geometry("1280x720")
         window.minsize(980, 620)
-        window.configure(bg="#F2F5F9")
+        window.configure(bg="#EAF0F6")
         window.transient(self.root)
         window.update_idletasks()
 
@@ -1843,7 +1956,7 @@ class JonoshomadhanApp:
             window.state("zoomed")
 
         palette = {
-            "navy": "#102F49",
+            "navy": "#102F46",
             "navy_light": "#1B4565",
             "teal": "#15958E",
             "blue": "#2875B8",
@@ -1852,10 +1965,10 @@ class JonoshomadhanApp:
             "amber": "#D58A24",
             "red": "#C84B50",
             "ink": "#20364B",
-            "muted": "#718096",
-            "line": "#E0E7EF",
-            "surface": "#FFFFFF",
-            "background": "#F2F5F9",
+            "muted": "#65788D",
+            "line": "#D7E1EC",
+            "surface": "#FBFDFF",
+            "background": "#EAF0F6",
             "soft_blue": "#EAF2FA",
             "soft_green": "#E8F5EF",
             "soft_amber": "#FFF4E3",
@@ -1866,19 +1979,19 @@ class JonoshomadhanApp:
 
         style.configure(
             "WorkOrder.Treeview",
-            background="#FFFFFF",
+            background="#FBFDFF",
             foreground=palette["ink"],
-            fieldbackground="#FFFFFF",
+            fieldbackground="#FBFDFF",
             rowheight=43,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
             borderwidth=0
         )
 
         style.configure(
             "WorkOrder.Treeview.Heading",
-            background="#EAF0F7",
+            background="#E6EDF5",
             foreground="#344B63",
-            font=("Segoe UI", 9, "bold"),
+            font=(self.font_family, 9, "bold"),
             relief="flat",
             padding=(12, 13)
         )
@@ -1942,8 +2055,8 @@ class JonoshomadhanApp:
             tk.Label(
                 mark,
                 text="J",
-                font=("Segoe UI", 23, "bold"),
-                fg="#FFFFFF",
+                font=(self.font_family, 23, "bold"),
+                fg="#FBFDFF",
                 bg="#1E7890"
             ).pack(expand=True)
 
@@ -1960,15 +2073,15 @@ class JonoshomadhanApp:
         tk.Label(
             brand_text,
             text="WORK ORDER MANAGEMENT",
-            font=("Segoe UI", 19, "bold"),
-            fg="#FFFFFF",
+            font=(self.font_family, 19, "bold"),
+            fg="#FBFDFF",
             bg=palette["navy"]
         ).pack(anchor="w")
 
         tk.Label(
             brand_text,
             text="Monitor assignments, operational progress and completion verification",
-            font=("Segoe UI", 9),
+            font=(self.font_family, 9),
             fg="#B9CCDA",
             bg=palette["navy"]
         ).pack(
@@ -1990,7 +2103,7 @@ class JonoshomadhanApp:
         tk.Label(
             header_right,
             text="ADMINISTRATION CONSOLE",
-            font=("Segoe UI", 9, "bold"),
+            font=(self.font_family, 9, "bold"),
             fg="#DCE8F0",
             bg=palette["navy"]
         ).pack(anchor="e")
@@ -1998,7 +2111,7 @@ class JonoshomadhanApp:
         tk.Label(
             header_right,
             text=date.today().strftime("%d %B %Y"),
-            font=("Segoe UI", 9),
+            font=(self.font_family, 9),
             fg="#AFC3D2",
             bg=palette["navy"]
         ).pack(
@@ -2039,7 +2152,7 @@ class JonoshomadhanApp:
         tk.Label(
             heading_row,
             text="Operational Overview",
-            font=("Segoe UI", 16, "bold"),
+            font=(self.font_family, 16, "bold"),
             fg=palette["navy"],
             bg=palette["background"]
         ).pack(side="left")
@@ -2047,7 +2160,7 @@ class JonoshomadhanApp:
         tk.Label(
             heading_row,
             text="Live summary of assigned field activities",
-            font=("Segoe UI", 9),
+            font=(self.font_family, 9),
             fg=palette["muted"],
             bg=palette["background"]
         ).pack(
@@ -2150,7 +2263,7 @@ class JonoshomadhanApp:
             tk.Label(
                 top,
                 text=label,
-                font=("Segoe UI", 8, "bold"),
+                font=(self.font_family, 8, "bold"),
                 fg=palette["muted"],
                 bg=palette["surface"]
             ).pack(
@@ -2160,7 +2273,7 @@ class JonoshomadhanApp:
 
             icon_holder = tk.Frame(
                 top,
-                bg="#F2F6FA",
+                bg="#EAF0F6",
                 width=32,
                 height=32
             )
@@ -2172,14 +2285,14 @@ class JonoshomadhanApp:
                 icon_holder,
                 icon_name,
                 accent,
-                background="#F2F6FA",
+                background="#EAF0F6",
                 size=25
             ).pack(expand=True)
 
             value_label = tk.Label(
                 content,
                 text=str(summary_values[key]),
-                font=("Segoe UI", 23, "bold"),
+                font=(self.font_family, 23, "bold"),
                 fg=palette["navy"],
                 bg=palette["surface"]
             )
@@ -2218,7 +2331,7 @@ class JonoshomadhanApp:
 
         search_box = tk.Frame(
             search_area,
-            bg="#F5F8FB",
+            bg="#F1F5FA",
             highlightthickness=1,
             highlightbackground="#DCE5EE"
         )
@@ -2229,7 +2342,7 @@ class JonoshomadhanApp:
             search_box,
             "search",
             "#7890A7",
-            background="#F5F8FB",
+            background="#F1F5FA",
             size=25
         ).pack(
             side="left",
@@ -2243,10 +2356,10 @@ class JonoshomadhanApp:
             search_box,
             textvariable=search_var,
             width=29,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
             relief="flat",
             bd=0,
-            bg="#F5F8FB",
+            bg="#F1F5FA",
             fg=palette["ink"],
             insertbackground=palette["navy"]
         )
@@ -2262,7 +2375,7 @@ class JonoshomadhanApp:
             text,
             command,
             background,
-            foreground="#FFFFFF"
+            foreground="#FBFDFF"
         ):
             button = tk.Button(
                 parent,
@@ -2272,7 +2385,7 @@ class JonoshomadhanApp:
                 fg=foreground,
                 activebackground=background,
                 activeforeground=foreground,
-                font=("Segoe UI", 9, "bold"),
+                font=(self.font_family, 9, "bold"),
                 relief="flat",
                 bd=0,
                 padx=15,
@@ -2326,7 +2439,7 @@ class JonoshomadhanApp:
         tk.Label(
             table_heading,
             text="WORK ORDER REGISTER",
-            font=("Segoe UI", 9, "bold"),
+            font=(self.font_family, 9, "bold"),
             fg=palette["ink"],
             bg=palette["surface"]
         ).pack(side="left")
@@ -2336,7 +2449,7 @@ class JonoshomadhanApp:
         tk.Label(
             table_heading,
             textvariable=record_count_var,
-            font=("Segoe UI", 8, "bold"),
+            font=(self.font_family, 8, "bold"),
             fg=palette["muted"],
             bg=palette["surface"]
         ).pack(side="right")
@@ -2395,7 +2508,7 @@ class JonoshomadhanApp:
 
         table.tag_configure(
             "even",
-            background="#FFFFFF"
+            background="#FBFDFF"
         )
 
         table.tag_configure(
@@ -2612,8 +2725,8 @@ class JonoshomadhanApp:
             tk.Label(
                 dialog_header,
                 text="UPDATE WORK ORDER",
-                font=("Segoe UI", 15, "bold"),
-                fg="#FFFFFF",
+                font=(self.font_family, 15, "bold"),
+                fg="#FBFDFF",
                 bg=palette["navy"]
             ).pack(
                 anchor="w",
@@ -2627,7 +2740,7 @@ class JonoshomadhanApp:
                     f"{work_order['work_order_id']} | "
                     f"Complaint {work_order['issue_id']}"
                 ),
-                font=("Segoe UI", 9),
+                font=(self.font_family, 9),
                 fg="#B9CCDA",
                 bg=palette["navy"]
             ).pack(
@@ -2650,7 +2763,7 @@ class JonoshomadhanApp:
             tk.Label(
                 form,
                 text="Work status",
-                font=("Segoe UI", 10, "bold"),
+                font=(self.font_family, 10, "bold"),
                 fg=palette["ink"],
                 bg=palette["surface"]
             ).pack(
@@ -2668,7 +2781,7 @@ class JonoshomadhanApp:
                 textvariable=status_var,
                 values=self.work_order_manager.STATUSES,
                 state="readonly",
-                font=("Segoe UI", 10)
+                font=(self.font_family, 10)
             )
 
             status_combo.pack(
@@ -2680,7 +2793,7 @@ class JonoshomadhanApp:
             tk.Label(
                 form,
                 text="Changing the status updates the linked complaint automatically.",
-                font=("Segoe UI", 8),
+                font=(self.font_family, 8),
                 fg=palette["muted"],
                 bg=palette["surface"]
             ).pack(
@@ -2737,7 +2850,7 @@ class JonoshomadhanApp:
                 button_row,
                 "Cancel",
                 update_window.destroy,
-                "#E9EEF4",
+                "#E6EDF5",
                 palette["ink"]
             ).pack(
                 side="left",
@@ -2795,8 +2908,8 @@ class JonoshomadhanApp:
             tk.Label(
                 verify_header,
                 text="COMPLETION VERIFICATION",
-                font=("Segoe UI", 15, "bold"),
-                fg="#FFFFFF",
+                font=(self.font_family, 15, "bold"),
+                fg="#FBFDFF",
                 bg=palette["navy"]
             ).pack(
                 anchor="w",
@@ -2810,7 +2923,7 @@ class JonoshomadhanApp:
                     f"{work_order['work_order_id']} | "
                     f"Complaint {work_order['issue_id']}"
                 ),
-                font=("Segoe UI", 9),
+                font=(self.font_family, 9),
                 fg="#B9CCDA",
                 bg=palette["navy"]
             ).pack(
@@ -2854,7 +2967,7 @@ class JonoshomadhanApp:
             for index, (label, value) in enumerate(info_items):
                 cell = tk.Frame(
                     info_grid,
-                    bg="#F5F8FB"
+                    bg="#F1F5FA"
                 )
 
                 cell.grid(
@@ -2872,9 +2985,9 @@ class JonoshomadhanApp:
                 tk.Label(
                     cell,
                     text=label,
-                    font=("Segoe UI", 8, "bold"),
+                    font=(self.font_family, 8, "bold"),
                     fg=palette["muted"],
-                    bg="#F5F8FB"
+                    bg="#F1F5FA"
                 ).pack(
                     anchor="w",
                     padx=12,
@@ -2884,9 +2997,9 @@ class JonoshomadhanApp:
                 tk.Label(
                     cell,
                     text=value,
-                    font=("Segoe UI", 9, "bold"),
+                    font=(self.font_family, 9, "bold"),
                     fg=palette["ink"],
-                    bg="#F5F8FB",
+                    bg="#F1F5FA",
                     wraplength=220,
                     justify="left"
                 ).pack(
@@ -2898,7 +3011,7 @@ class JonoshomadhanApp:
             tk.Label(
                 form,
                 text="Verification decision",
-                font=("Segoe UI", 10, "bold"),
+                font=(self.font_family, 10, "bold"),
                 fg=palette["ink"],
                 bg=palette["surface"]
             ).pack(
@@ -2941,7 +3054,7 @@ class JonoshomadhanApp:
             tk.Label(
                 form,
                 text="Verification notes",
-                font=("Segoe UI", 10, "bold"),
+                font=(self.font_family, 10, "bold"),
                 fg=palette["ink"],
                 bg=palette["surface"]
             ).pack(
@@ -2953,7 +3066,7 @@ class JonoshomadhanApp:
             notes_text = tk.Text(
                 form,
                 height=6,
-                font=("Segoe UI", 10),
+                font=(self.font_family, 10),
                 wrap="word",
                 relief="solid",
                 bd=1,
@@ -2972,7 +3085,7 @@ class JonoshomadhanApp:
             tk.Label(
                 form,
                 text="A verification note is required for both approval and rejection.",
-                font=("Segoe UI", 8),
+                font=(self.font_family, 8),
                 fg=palette["muted"],
                 bg=palette["surface"]
             ).pack(
@@ -3084,7 +3197,7 @@ class JonoshomadhanApp:
                 button_row,
                 "Cancel",
                 verify_window.destroy,
-                "#E9EEF4",
+                "#E6EDF5",
                 palette["ink"]
             ).pack(
                 side="left",
@@ -3110,7 +3223,7 @@ class JonoshomadhanApp:
                 search_var.set(""),
                 refresh_work_order_table()
             ),
-            "#E9EEF4",
+            "#E6EDF5",
             palette["ink"]
         ).pack(
             side="left",
@@ -3157,7 +3270,7 @@ class JonoshomadhanApp:
             action_area,
             "Refresh",
             refresh_work_order_table,
-            "#E9EEF4",
+            "#E6EDF5",
             palette["ink"]
         ).pack(
             side="left",
@@ -3216,21 +3329,21 @@ class JonoshomadhanApp:
         form.title("Add New Service Request")
         form.geometry("560x760")
         form.resizable(False, False)
-        form.configure(bg="#F4F7FB")
+        form.configure(bg="#EAF0F6")
         form.transient(self.root)
         form.grab_set()
 
         tk.Label(
             form,
             text="Submit a New Service Request",
-            font=("Segoe UI", 17, "bold"),
-            fg="#173B57",
-            bg="#F4F7FB"
+            font=(self.font_family, 17, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(pady=18)
 
         fields = tk.Frame(
             form,
-            bg="#F4F7FB"
+            bg="#EAF0F6"
         )
 
         fields.pack(
@@ -3241,8 +3354,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="City Corporation",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         corporation_var = tk.StringVar(
@@ -3268,13 +3381,13 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Ward Number",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         ward_entry = tk.Entry(
             fields,
-            font=("Segoe UI", 11)
+            font=(self.font_family, 11)
         )
 
         ward_entry.pack(
@@ -3285,8 +3398,8 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Issue Category",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         category_var = tk.StringVar()
@@ -3304,13 +3417,13 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Location",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         location_entry = tk.Entry(
             fields,
-            font=("Segoe UI", 11)
+            font=(self.font_family, 11)
         )
 
         location_entry.pack(
@@ -3321,14 +3434,14 @@ class JonoshomadhanApp:
         tk.Label(
             fields,
             text="Problem Description",
-            bg="#F4F7FB",
-            font=("Segoe UI", 10, "bold")
+            bg="#EAF0F6",
+            font=(self.font_family, 10, "bold")
         ).pack(anchor="w")
 
         description_text = tk.Text(
             fields,
             height=5,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
             wrap="word"
         )
 
@@ -3356,9 +3469,9 @@ class JonoshomadhanApp:
         prediction_label = tk.Label(
             fields,
             textvariable=prediction_var,
-            bg="#F4F7FB",
+            bg="#EAF0F6",
             fg="#36566F",
-            font=("Segoe UI", 9),
+            font=(self.font_family, 9),
             anchor="w",
             justify="left",
             wraplength=480
@@ -3528,7 +3641,7 @@ class JonoshomadhanApp:
 
         prediction_buttons = tk.Frame(
             fields,
-            bg="#F4F7FB"
+            bg="#EAF0F6"
         )
         prediction_buttons.pack(
             fill="x",
@@ -3541,7 +3654,7 @@ class JonoshomadhanApp:
             command=suggest_category,
             bg="#245B86",
             fg="white",
-            font=("Segoe UI", 9, "bold"),
+            font=(self.font_family, 9, "bold"),
             padx=12,
             pady=6
         ).pack(side="left", padx=(0, 8))
@@ -3551,8 +3664,8 @@ class JonoshomadhanApp:
             text="Use Suggestion",
             command=use_suggested_category,
             bg="#E5EDF5",
-            fg="#173B57",
-            font=("Segoe UI", 9, "bold"),
+            fg="#163A52",
+            font=(self.font_family, 9, "bold"),
             padx=12,
             pady=6
         ).pack(side="left")
@@ -3624,7 +3737,7 @@ class JonoshomadhanApp:
             command=submit_request,
             bg="#16805D",
             fg="white",
-            font=("Segoe UI", 11, "bold"),
+            font=(self.font_family, 11, "bold"),
             padx=25,
             pady=9
         ).pack(pady=12)
@@ -3682,20 +3795,20 @@ class JonoshomadhanApp:
         window.title("Jonoshomadhan | AI Decision Analytics")
         window.geometry("920x680")
         window.minsize(760, 560)
-        window.configure(bg="#F3F6FA")
+        window.configure(bg="#EAF0F6")
         window.transient(self.root)
 
         tk.Label(
             window, text="AI Prediction Decision Analytics",
-            font=("Segoe UI", 18, "bold"), fg="#183B56", bg="#F3F6FA"
+            font=(self.font_family, 18, "bold"), fg="#163A52", bg="#EAF0F6"
         ).pack(anchor="w", padx=22, pady=(18, 3))
         tk.Label(
             window,
             text="Descriptive statistics from recorded AI predictions — not a measure of model accuracy.",
-            font=("Segoe UI", 9), fg="#718096", bg="#F3F6FA"
+            font=(self.font_family, 9), fg="#65788D", bg="#EAF0F6"
         ).pack(anchor="w", padx=22, pady=(0, 16))
 
-        metrics_frame = tk.Frame(window, bg="#F3F6FA")
+        metrics_frame = tk.Frame(window, bg="#EAF0F6")
         metrics_frame.pack(fill="x", padx=16)
         metrics = [
             ("AVERAGE CONFIDENCE", f"{average_confidence:.2f}%" if average_confidence is not None else "N/A", "Based on records with confidence"),
@@ -3704,31 +3817,31 @@ class JonoshomadhanApp:
             ("SUBMISSION RATE", f"{submission_rate:.1f}%", "Submitted / All predictions"),
         ]
         for index, (label, value, note) in enumerate(metrics):
-            card = tk.Frame(metrics_frame, bg="#FFFFFF", highlightbackground="#E2E9F1", highlightthickness=1)
+            card = tk.Frame(metrics_frame, bg="#FBFDFF", highlightbackground="#D7E1EC", highlightthickness=1)
             card.grid(row=0, column=index, sticky="nsew", padx=5, pady=4)
             metrics_frame.columnconfigure(index, weight=1)
-            tk.Label(card, text=label, font=("Segoe UI", 8, "bold"), fg="#718096", bg="#FFFFFF").pack(anchor="w", padx=10, pady=(10, 3))
-            tk.Label(card, text=value, font=("Segoe UI", 19, "bold"), fg="#183B56", bg="#FFFFFF").pack(anchor="w", padx=10)
-            tk.Label(card, text=note, font=("Segoe UI", 7), fg="#718096", bg="#FFFFFF", wraplength=175, justify="left").pack(anchor="w", padx=10, pady=(3, 10))
+            tk.Label(card, text=label, font=(self.font_family, 8, "bold"), fg="#65788D", bg="#FBFDFF").pack(anchor="w", padx=10, pady=(10, 3))
+            tk.Label(card, text=value, font=(self.font_family, 19, "bold"), fg="#163A52", bg="#FBFDFF").pack(anchor="w", padx=10)
+            tk.Label(card, text=note, font=(self.font_family, 7), fg="#65788D", bg="#FBFDFF", wraplength=175, justify="left").pack(anchor="w", padx=10, pady=(3, 10))
 
-        body = tk.Frame(window, bg="#F3F6FA")
+        body = tk.Frame(window, bg="#EAF0F6")
         body.pack(fill="both", expand=True, padx=22, pady=(16, 8))
-        left = tk.LabelFrame(body, text="Prediction Actions", font=("Segoe UI", 10, "bold"), bg="#FFFFFF", fg="#183B56", padx=12, pady=10)
+        left = tk.LabelFrame(body, text="Prediction Actions", font=(self.font_family, 10, "bold"), bg="#FBFDFF", fg="#163A52", padx=12, pady=10)
         left.pack(side="left", fill="both", expand=True, padx=(0, 8))
-        right = tk.LabelFrame(body, text="Predicted Category Distribution", font=("Segoe UI", 10, "bold"), bg="#FFFFFF", fg="#183B56", padx=12, pady=10)
+        right = tk.LabelFrame(body, text="Predicted Category Distribution", font=(self.font_family, 10, "bold"), bg="#FBFDFF", fg="#163A52", padx=12, pady=10)
         right.pack(side="left", fill="both", expand=True, padx=(8, 0))
 
-        action_colors = {"accepted": "#15966D", "changed": "#7656C8", "ignored": "#D18A24", "pending": "#64748B"}
+        action_colors = {"accepted": "#16866F", "changed": "#7656C8", "ignored": "#D18A24", "pending": "#64748B"}
         for action, count in action_counts.items():
-            row = tk.Frame(left, bg="#FFFFFF")
+            row = tk.Frame(left, bg="#FBFDFF")
             row.pack(fill="x", pady=8)
-            tk.Label(row, text=action.title(), width=12, anchor="w", font=("Segoe UI", 9), bg="#FFFFFF", fg="#526579").pack(side="left")
-            bar_area = tk.Frame(row, bg="#EDF2F7", height=16)
+            tk.Label(row, text=action.title(), width=12, anchor="w", font=(self.font_family, 9), bg="#FBFDFF", fg="#536B80").pack(side="left")
+            bar_area = tk.Frame(row, bg="#E6EDF5", height=16)
             bar_area.pack(side="left", fill="x", expand=True, padx=8)
             bar_area.pack_propagate(False)
             if total:
                 tk.Frame(bar_area, bg=action_colors[action], width=max(2, int(220 * count / total))).pack(side="left", fill="y")
-            tk.Label(row, text=f"{count} ({count / total * 100:.1f}%)" if total else "0 (0.0%)", width=12, anchor="e", font=("Segoe UI", 8, "bold"), bg="#FFFFFF", fg="#183B56").pack(side="right")
+            tk.Label(row, text=f"{count} ({count / total * 100:.1f}%)" if total else "0 (0.0%)", width=12, anchor="e", font=(self.font_family, 8, "bold"), bg="#FBFDFF", fg="#163A52").pack(side="right")
 
         category_tree = ttk.Treeview(right, columns=("category", "count", "share"), show="headings", height=9)
         category_tree.heading("category", text="CATEGORY")
@@ -3741,15 +3854,15 @@ class JonoshomadhanApp:
         for category, count in sorted(category_counts.items(), key=lambda item: (-item[1], item[0].lower())):
             category_tree.insert("", "end", values=(category, count, f"{count / total * 100:.1f}%" if total else "0.0%"))
 
-        footer = tk.Frame(window, bg="#F3F6FA")
+        footer = tk.Frame(window, bg="#EAF0F6")
         footer.pack(fill="x", padx=22, pady=(0, 16))
         tk.Label(
             footer, text=f"Total predictions: {total}   |   Records with confidence: {len(confidence_values)}   |   Submitted: {submitted_count}",
-            font=("Segoe UI", 8), fg="#718096", bg="#F3F6FA"
+            font=(self.font_family, 8), fg="#65788D", bg="#EAF0F6"
         ).pack(side="left")
         tk.Button(
-            footer, text="Close", command=window.destroy, bg="#173B57", fg="white",
-            font=("Segoe UI", 9, "bold"), padx=20, pady=7, relief="flat"
+            footer, text="Close", command=window.destroy, bg="#163A52", fg="white",
+            font=(self.font_family, 9, "bold"), padx=20, pady=7, relief="flat"
         ).pack(side="right")
 
     def view_ai_prediction_history(self):
@@ -3766,36 +3879,36 @@ class JonoshomadhanApp:
         window.title("Jonoshomadhan | AI Prediction History")
         window.geometry("1180x650")
         window.minsize(900, 500)
-        window.configure(bg="#F3F6FA")
+        window.configure(bg="#EAF0F6")
         window.transient(self.root)
 
-        heading = tk.Frame(window, bg="#F3F6FA")
+        heading = tk.Frame(window, bg="#EAF0F6")
         heading.pack(fill="x", padx=20, pady=(16, 8))
         tk.Label(
             heading,
             text="AI Prediction History",
-            font=("Segoe UI", 17, "bold"),
-            fg="#183B56",
-            bg="#F3F6FA"
+            font=(self.font_family, 17, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(side="left")
 
         tk.Label(
             window,
             text="Review AI category predictions, confidence scores, user decisions and submission status.",
-            font=("Segoe UI", 9),
-            fg="#718096",
-            bg="#F3F6FA"
+            font=(self.font_family, 9),
+            fg="#65788D",
+            bg="#EAF0F6"
         ).pack(anchor="w", padx=20, pady=(0, 10))
 
-        filters = tk.Frame(window, bg="#FFFFFF", highlightbackground="#E2E9F1", highlightthickness=1)
+        filters = tk.Frame(window, bg="#FBFDFF", highlightbackground="#D7E1EC", highlightthickness=1)
         filters.pack(fill="x", padx=20, pady=(0, 10))
 
-        tk.Label(filters, text="Search", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(12, 5), pady=10)
+        tk.Label(filters, text="Search", bg="#FBFDFF", fg="#536B80", font=(self.font_family, 9, "bold")).pack(side="left", padx=(12, 5), pady=10)
         search_var = tk.StringVar()
         search_entry = ttk.Entry(filters, textvariable=search_var, width=30)
         search_entry.pack(side="left", padx=(0, 14), pady=8)
 
-        tk.Label(filters, text="Action", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 5))
+        tk.Label(filters, text="Action", bg="#FBFDFF", fg="#536B80", font=(self.font_family, 9, "bold")).pack(side="left", padx=(0, 5))
         action_var = tk.StringVar(value="All Actions")
         action_filter = ttk.Combobox(
             filters, textvariable=action_var, state="readonly", width=15,
@@ -3803,7 +3916,7 @@ class JonoshomadhanApp:
         )
         action_filter.pack(side="left", padx=(0, 14), pady=8)
 
-        tk.Label(filters, text="Submission", bg="#FFFFFF", fg="#526579", font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 5))
+        tk.Label(filters, text="Submission", bg="#FBFDFF", fg="#536B80", font=(self.font_family, 9, "bold")).pack(side="left", padx=(0, 5))
         submitted_var = tk.StringVar(value="All")
         submitted_filter = ttk.Combobox(
             filters, textvariable=submitted_var, state="readonly", width=12,
@@ -3811,7 +3924,7 @@ class JonoshomadhanApp:
         )
         submitted_filter.pack(side="left", padx=(0, 12), pady=8)
 
-        table_frame = tk.Frame(window, bg="#FFFFFF")
+        table_frame = tk.Frame(window, bg="#FBFDFF")
         table_frame.pack(fill="both", expand=True, padx=20, pady=(0, 8))
 
         columns = ("timestamp", "description", "predicted", "confidence", "selected", "action", "submitted")
@@ -3838,7 +3951,7 @@ class JonoshomadhanApp:
         table_frame.rowconfigure(0, weight=1)
         table_frame.columnconfigure(0, weight=1)
 
-        count_label = tk.Label(window, text="0 records", bg="#F3F6FA", fg="#718096", font=("Segoe UI", 9))
+        count_label = tk.Label(window, text="0 records", bg="#EAF0F6", fg="#65788D", font=(self.font_family, 9))
         count_label.pack(anchor="w", padx=22, pady=(0, 5))
 
         try:
@@ -3918,16 +4031,16 @@ class JonoshomadhanApp:
             details = tk.Toplevel(window)
             details.title("AI Prediction Details")
             details.geometry("620x440")
-            details.configure(bg="#FFFFFF")
+            details.configure(bg="#FBFDFF")
             details.transient(window)
 
             tk.Label(
-                details, text="Prediction Details", font=("Segoe UI", 15, "bold"),
-                fg="#183B56", bg="#FFFFFF"
+                details, text="Prediction Details", font=(self.font_family, 15, "bold"),
+                fg="#163A52", bg="#FBFDFF"
             ).pack(anchor="w", padx=18, pady=(16, 10))
 
             detail_text = tk.Text(
-                details, wrap="word", font=("Segoe UI", 10), height=17,
+                details, wrap="word", font=(self.font_family, 10), height=17,
                 padx=12, pady=10, relief="solid", bd=1
             )
             detail_text.pack(fill="both", expand=True, padx=18, pady=(0, 12))
@@ -3947,22 +4060,22 @@ class JonoshomadhanApp:
             detail_text.config(state="disabled")
             tk.Button(
                 details, text="Close", command=details.destroy,
-                bg="#173B57", fg="white", font=("Segoe UI", 9, "bold"),
+                bg="#163A52", fg="white", font=(self.font_family, 9, "bold"),
                 padx=20, pady=6, relief="flat"
             ).pack(pady=(0, 14))
 
         tree.bind("<Double-1>", show_selected_details)
 
-        footer = tk.Frame(window, bg="#F3F6FA")
+        footer = tk.Frame(window, bg="#EAF0F6")
         footer.pack(fill="x", padx=20, pady=(0, 14))
         tk.Button(
             footer, text="Refresh", command=lambda: self._refresh_ai_history_window(records, refresh_records),
-            bg="#2867A5", fg="white", font=("Segoe UI", 9, "bold"),
+            bg="#2867A5", fg="white", font=(self.font_family, 9, "bold"),
             padx=18, pady=7, relief="flat"
         ).pack(side="left")
         tk.Button(
             footer, text="Close", command=window.destroy,
-            bg="#173B57", fg="white", font=("Segoe UI", 9, "bold"),
+            bg="#163A52", fg="white", font=(self.font_family, 9, "bold"),
             padx=18, pady=7, relief="flat"
         ).pack(side="right")
 
@@ -3992,15 +4105,15 @@ class JonoshomadhanApp:
         )
 
         window.geometry("820x720")
-        window.configure(bg="#F4F7FB")
+        window.configure(bg="#EAF0F6")
         window.transient(self.root)
 
         tk.Label(
             window,
             text="Service Request Analytics",
-            font=("Segoe UI", 18, "bold"),
-            fg="#173B57",
-            bg="#F4F7FB"
+            font=(self.font_family, 18, "bold"),
+            fg="#163A52",
+            bg="#EAF0F6"
         ).pack(pady=15)
 
         text_frame = tk.Frame(window)
@@ -4051,9 +4164,9 @@ class JonoshomadhanApp:
             window,
             text="Close",
             command=window.destroy,
-            bg="#173B57",
+            bg="#163A52",
             fg="white",
-            font=("Segoe UI", 10, "bold"),
+            font=(self.font_family, 10, "bold"),
             padx=25,
             pady=7
         ).pack(pady=12)
