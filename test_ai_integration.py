@@ -88,6 +88,13 @@ class PredictionHistoryTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 PredictionHistory(path).get_records()
 
+    def test_non_list_json_fails_without_treating_history_as_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.json"
+            path.write_text('{"unexpected": "object"}', encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "must contain a JSON list"):
+                PredictionHistory(path).get_records()
+
 
 class PredictionServiceTests(unittest.TestCase):
     def test_empty_and_non_string_inputs_are_rejected(self):
