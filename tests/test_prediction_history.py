@@ -29,6 +29,16 @@ class PredictionHistoryValidationTests(unittest.TestCase):
             malformed_records,
         )
 
+    def test_rejects_non_string_actions_with_value_error(self):
+        record_id = self.history.record_prediction(
+            "Blocked drain", "Sanitation", 78.5
+        )
+
+        for action in (None, 1, [], {}):
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(ValueError, "Unsupported prediction action"):
+                    self.history.update_prediction(record_id, action)
+
     def test_accepts_a_list_of_object_records(self):
         expected = [{"id": "record-1", "action": "pending", "timestamp": "2026-01-01"}]
         self.history_path.write_text(json.dumps(expected), encoding="utf-8")

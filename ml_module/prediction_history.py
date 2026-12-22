@@ -82,7 +82,9 @@ class PredictionHistory:
     def update_prediction(
         self, record_id, action, selected_category=None, submitted=False
     ):
-        if action not in {"pending", "accepted", "changed", "ignored"}:
+        if not isinstance(action, str) or action not in {
+            "pending", "accepted", "changed", "ignored"
+        }:
             raise ValueError("Unsupported prediction action.")
         records = self._read_records()
         for record in records:
