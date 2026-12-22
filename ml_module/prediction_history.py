@@ -26,6 +26,12 @@ class PredictionHistory:
                     "Could not read AI prediction history: "
                     "history file must contain a JSON list."
                 )
+            for index, record in enumerate(records):
+                if not isinstance(record, dict):
+                    raise RuntimeError(
+                        "Could not read AI prediction history: "
+                        f"record at index {index} must be a JSON object."
+                    )
             return records
         except (OSError, json.JSONDecodeError) as error:
             raise RuntimeError(
