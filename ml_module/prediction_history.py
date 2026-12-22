@@ -21,7 +21,12 @@ class PredictionHistory:
         try:
             with self.file_path.open("r", encoding="utf-8") as file:
                 records = json.load(file)
-            return records if isinstance(records, list) else []
+            if not isinstance(records, list):
+                raise RuntimeError(
+                    "Could not read AI prediction history: "
+                    "history file must contain a JSON list."
+                )
+            return records
         except (OSError, json.JSONDecodeError) as error:
             raise RuntimeError(
                 f"Could not read AI prediction history: {error}"
